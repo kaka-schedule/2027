@@ -134,10 +134,10 @@
     </div>
 
     <!-- Top Navigation Bar -->
-    <header class="glass-panel sticky top-0 z-20 w-full max-w-full px-2.5 sm:px-4 py-2 flex flex-col gap-1.5 sm:gap-2 shadow-sm">
+    <header class="glass-panel sticky top-0 z-20 w-full max-w-full px-2.5 sm:px-4 py-1.5 sm:py-2 flex flex-col gap-1.5 sm:gap-2 shadow-sm">
         <!-- Top Row: Responsive Layout (Stacks cleanly on mobile, single row on desktop) -->
-        <div class="flex flex-wrap md:flex-nowrap items-center justify-between gap-x-2 gap-y-1.5 w-full">
-            <div class="flex items-center gap-0.5 sm:gap-1.5 min-w-0">
+        <div class="flex flex-wrap md:flex-nowrap items-center justify-between gap-x-2 gap-y-1 w-full">
+            <div class="flex items-center justify-center md:justify-start gap-1 sm:gap-1.5 w-full md:w-auto min-w-0">
                 <button onclick="app.goToPageById('cover')" class="h-8 sm:h-9 flex items-center justify-center rounded-full hover:bg-stone-200/70 transition-colors tooltip px-1.5 sm:px-2.5 flex-shrink-0" title="返回封面">
                     <i class="fa-solid fa-book-open text-stone-600 text-base sm:text-lg"></i>
                     <span class="font-bold text-stone-600 ml-1 sm:ml-1.5 text-xs sm:text-sm tracking-wider">2027</span>
@@ -159,12 +159,12 @@
                 </button>
             </div>
 
-            <!-- Center (Desktop) / Right of Row 1 (Mobile): Today's Date (Static Non-button) -->
-            <div id="todayDateDisplay" class="text-[11px] sm:text-sm font-bold text-stone-600 select-none text-right md:text-center tracking-wide whitespace-nowrap">
+            <!-- Center (Desktop) / Dedicated Centered Row 2 (Mobile): Today's Date -->
+            <div id="todayDateDisplay" class="w-full md:w-auto text-xs sm:text-sm font-bold text-stone-600 select-none text-center tracking-wide whitespace-nowrap py-0.5 md:py-0">
                 <!-- Rendered via JS -->
             </div>
 
-            <!-- Right (Desktop) / Full-Width Row 2 (Mobile): Today Jump & Page Prev/Next -->
+            <!-- Right (Desktop) / Full-Width Row 3 (Mobile): Today Jump & Page Prev/Next -->
             <div class="flex items-center justify-between md:justify-end gap-1.5 w-full md:w-auto pt-1 md:pt-0 border-t border-stone-200/60 md:border-t-0">
                 <button onclick="app.jumpToToday()" class="px-2.5 py-1 sm:py-1.5 rounded-full text-xs font-bold text-stone-700 bg-sky-200 hover:bg-sky-300 transition-colors shadow-sm whitespace-nowrap flex-shrink-0">今日</button>
                 <div class="flex items-center gap-0.5 sm:gap-1">
@@ -679,7 +679,7 @@
         const formatDMYFromKey = (dateKey) => {
             const parts = dateKey.split('-');
             if (parts.length !== 3) return dateKey;
-            return `${parseInt(parts[2], 10)}/${parseInt(parts[1], 10)}/${parts[0]}`;
+            return `${String(parseInt(parts[2], 10)).padStart(2, '0')}/${String(parseInt(parts[1], 10)).padStart(2, '0')}/${parts[0]}`;
         };
 
         // 嚴格格式化為 24 小時制 (HH:MM)
@@ -1278,7 +1278,9 @@
             if (!el) return;
             const now = new Date();
             const dayNames = ['日', '一', '二', '三', '四', '五', '六'];
-            el.innerText = `${now.getDate()}/${now.getMonth() + 1}/${now.getFullYear()} (星期${dayNames[now.getDay()]})`;
+            const dd = String(now.getDate()).padStart(2, '0');
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            el.innerText = `${dd}/${mm}/${now.getFullYear()} (星期${dayNames[now.getDay()]})`;
         };
 
         const renderMonthQuickBar = () => {
