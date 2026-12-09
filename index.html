@@ -1,4 +1,5 @@
-<!-- ... existing code ... -->
+<!DOCTYPE html>
+<html lang="zh-Hant">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -10,44 +11,2019 @@
     <link id="dynamicFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%23000000'/%3E%3Ctext x='50%25' y='53%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-family='Nunito, -apple-system, BlinkMacSystemFont, sans-serif' font-weight='700' font-size='175' letter-spacing='4'%3E2027%3C/text%3E%3C/svg%3E">
     <link id="dynamicAppleIcon" rel="apple-touch-icon" sizes="180x180" href="">
     <script src="https://cdn.tailwindcss.com"></script>
-<!-- ... existing code ... -->
-        // 自動繪製黑底白字「2027」PNG 圖示（供 iOS 主畫面及瀏覽器分頁使用）
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-outer: #e6f4fd;
+            --nav-bg: rgba(255, 255, 255, 0.94);
+            --nav-border: rgba(148, 163, 184, 0.22);
+            --nav-text: #334155;
+            --nav-muted: #64748b;
+            --weekday-text: #475569;
+            --weekday-sun: #ef4444;
+            --pill-bg: #f1f5f9;
+            --pill-text: #475569;
+            --pill-active-bg: #bae6fd;
+            --pill-active-text: #0369a1;
+            --card-bg: #ffffff;
+            --card-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+        }
+
+        body.theme-dark {
+            --bg-outer: #1c1f24;
+            --nav-bg: rgba(33, 37, 43, 0.96);
+            --nav-border: rgba(255, 255, 255, 0.08);
+            --nav-text: #f1f5f9;
+            --nav-muted: #cbd5e1;
+            --weekday-text: #e2e8f0;
+            --weekday-sun: #f87171;
+            --pill-bg: #2d333c;
+            --pill-text: #cbd5e1;
+            --pill-active-bg: #38bdf8;
+            --pill-active-text: #0f172a;
+            --card-bg: #ffffff;
+            --card-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100dvh;
+            overflow-x: hidden;
+            font-family: 'Nunito', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-outer);
+            color: #1e293b;
+            transition: background-color 0.25s ease;
+        }
+
+        #appRoot {
+            width: 100%;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        #pageBgLayer {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            pointer-events: none;
+            transition: opacity 0.25s ease, background-color 0.25s ease;
+        }
+
+        #topNav {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            width: 100%;
+            background: var(--nav-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--nav-border);
+            color: var(--nav-text);
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        .nav-icon-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            border-radius: 9999px;
+            color: var(--nav-text);
+            transition: background-color 0.15s ease, transform 0.1s ease;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+        }
+
+        .nav-icon-btn:hover {
+            background-color: rgba(148, 163, 184, 0.18);
+        }
+
+        .nav-icon-btn:active {
+            transform: scale(0.94);
+        }
+
+        .month-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 28px;
+            min-width: 26px;
+            border-radius: 9999px;
+            font-size: 12px;
+            font-weight: 700;
+            background: var(--pill-bg);
+            color: var(--pill-text);
+            border: none;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .month-pill.active {
+            background: var(--pill-active-bg);
+            color: var(--pill-active-text);
+            box-shadow: 0 1px 4px rgba(14, 165, 233, 0.25);
+        }
+
+        .month-pill:hover:not(.active) {
+            opacity: 0.85;
+        }
+
+        #mainContent {
+            position: relative;
+            z-index: 10;
+            flex: 1;
+            width: 100%;
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 12px 10px 28px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Calendar Cards stay crisp white even in dark theme */
+        .planner-card {
+            background-color: var(--card-bg);
+            box-shadow: var(--card-shadow);
+            color: #1e293b;
+        }
+
+        .day-cell {
+            background-color: #ffffff;
+            border-radius: 14px;
+            box-shadow: var(--card-shadow);
+            min-height: 92px;
+            padding: 6px 5px 5px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            cursor: pointer;
+            transition: transform 0.12s ease, box-shadow 0.15s ease;
+            overflow: hidden;
+        }
+
+        @media (min-width: 768px) {
+            .day-cell {
+                min-height: 118px;
+                padding: 8px 8px 6px;
+            }
+        }
+
+        .day-cell:hover {
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+        }
+
+        .day-cell.empty-cell {
+            background-color: rgba(255, 255, 255, 0.35);
+            box-shadow: none;
+            cursor: default;
+        }
+
+        body.theme-dark .day-cell.empty-cell {
+            background-color: rgba(255, 255, 255, 0.06);
+        }
+
+        .day-cell.is-today {
+            outline: 2px solid #38bdf8;
+            outline-offset: -2px;
+        }
+
+        .magenta-mark {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 0;
+            height: 0;
+            border-style: solid;
+            border-width: 0 14px 14px 0;
+            border-color: transparent #ec4899 transparent transparent;
+            pointer-events: none;
+        }
+
+        .event-chip {
+            font-size: 10.5px;
+            line-height: 1.25;
+            padding: 1.5px 3px;
+            border-radius: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.12s ease;
+        }
+
+        @media (min-width: 768px) {
+            .event-chip {
+                font-size: 11.5px;
+                padding: 2px 4px;
+            }
+        }
+
+        .event-chip:hover {
+            background-color: rgba(148, 163, 184, 0.15);
+        }
+
+        /* Weekly view dashed columns */
+        .week-col {
+            display: flex;
+            flex-direction: column;
+            min-height: 220px;
+            padding: 10px 6px 12px;
+            position: relative;
+        }
+
+        @media (min-width: 768px) {
+            .week-col {
+                min-height: 270px;
+                padding: 14px 12px 14px;
+            }
+        }
+
+        .week-col + .week-col {
+            border-left: 1px dashed #cbd5e1;
+        }
+
+        /* Login screen */
+        #loginOverlay {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background-color: #dce6f0;
+            overflow: hidden;
+        }
+
+        .login-bg-image {
+            position: absolute;
+            inset: -24px;
+            background-image: url('2027.jpg');
+            background-size: cover;
+            background-position: center;
+            filter: blur(10px) saturate(0.95);
+            opacity: 0.42;
+            transform: scale(1.06);
+            pointer-events: none;
+        }
+
+        .login-bg-tint {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(155deg, rgba(235, 243, 250, 0.62) 0%, rgba(226, 236, 246, 0.72) 100%);
+            pointer-events: none;
+        }
+
+        .login-card {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 390px;
+            background: rgba(246, 249, 252, 0.78);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1.5px solid rgba(255, 255, 255, 0.85);
+            border-radius: 28px;
+            padding: 34px 28px 30px;
+            box-shadow: 0 20px 50px rgba(51, 75, 102, 0.14);
+        }
+
+        /* Modal backdrop */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: rgba(15, 23, 42, 0.48);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-panel {
+            width: 100%;
+            max-width: 440px;
+            max-height: 88dvh;
+            overflow-y: auto;
+            background: #ffffff;
+            color: #1e293b;
+            border-radius: 22px;
+            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+            padding: 20px 20px 22px;
+        }
+
+        /* Toast */
+        #toastBox {
+            position: fixed;
+            bottom: 22px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            z-index: 120;
+            background: #1e293b;
+            color: #ffffff;
+            padding: 9px 18px;
+            border-radius: 9999px;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        #toastBox.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- Background layer for custom per-page or global background -->
+    <div id="pageBgLayer"></div>
+
+    <!-- Login Overlay -->
+    <div id="loginOverlay">
+        <div class="login-bg-image"></div>
+        <div class="login-bg-tint"></div>
+        <div class="login-card">
+            <div class="flex flex-col items-center text-center mb-6">
+                <div class="w-12 h-12 rounded-2xl bg-[#e6eff7] border border-white flex items-center justify-center shadow-sm mb-3 text-[#466382]">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25"/>
+                    </svg>
+                </div>
+                <h1 class="text-xl font-bold text-[#2e4057] tracking-wide">2027 電子手帳</h1>
+                <p class="text-xs text-[#647b94] mt-1">請輸入帳戶名稱或 Email 登入</p>
+            </div>
+
+            <form id="loginForm" class="space-y-4">
+                <div>
+                    <label for="loginAccount" class="block text-xs font-bold text-[#4a5d73] mb-1.5">帳戶</label>
+                    <div class="relative">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7c92a8]">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/></svg>
+                        </span>
+                        <input id="loginAccount" type="text" autocomplete="username" required
+                            placeholder="請輸入username或email"
+                            class="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-white/95 border border-[#d6e2ee] text-sm text-[#2c3e50] placeholder-[#9ab0c4] focus:outline-none focus:ring-2 focus:ring-[#5a7d9e]/40">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="loginPassword" class="block text-xs font-bold text-[#4a5d73] mb-1.5">密碼</label>
+                    <div class="relative">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7c92a8]">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"/></svg>
+                        </span>
+                        <input id="loginPassword" type="password" autocomplete="current-password" required
+                            placeholder="請輸入密碼"
+                            class="w-full pl-10 pr-10 py-2.5 rounded-xl bg-white/95 border border-[#d6e2ee] text-sm text-[#2c3e50] placeholder-[#9ab0c4] focus:outline-none focus:ring-2 focus:ring-[#5a7d9e]/40">
+                        <button type="button" id="togglePwdBtn" aria-label="顯示密碼"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 text-[#7c92a8] hover:text-[#4a6684]">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="loginError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-center font-medium"></div>
+
+                <button id="loginSubmitBtn" type="submit"
+                    class="w-full py-2.5 rounded-xl bg-[#4f6f92] hover:bg-[#415e7d] active:scale-[0.99] text-white font-bold text-sm shadow-sm transition">
+                    登入
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main App Container -->
+    <div id="appRoot" class="hidden">
+        <!-- Sticky Responsive Header -->
+        <header id="topNav">
+            <div class="max-w-[1120px] mx-auto px-2.5 sm:px-4 pt-2 pb-2 space-y-1.5">
+                <!-- Desktop single row / Mobile split cleanly -->
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-1.5">
+                    <!-- Row 1 (Mobile): Tool icons -->
+                    <div class="flex items-center justify-between md:justify-start gap-1">
+                        <div class="flex items-center gap-1 sm:gap-1.5">
+                            <button id="btnCover" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-bold transition"
+                                style="background: var(--pill-bg); color: var(--nav-text);" title="返回封面">
+                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25"/>
+                                </svg>
+                                <span>2027</span>
+                            </button>
+
+                            <button id="btnYearView" class="px-2 py-1 rounded-full text-xs font-semibold hover:bg-slate-400/15 transition" style="color: var(--nav-text);" title="2027 年曆">年曆</button>
+
+                            <button id="btnSearch" class="nav-icon-btn" title="搜尋行程" aria-label="搜尋行程">
+                                <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                                </svg>
+                            </button>
+
+                            <button id="btnSettings" class="nav-icon-btn" title="外觀設定" aria-label="外觀設定">
+                                <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                </svg>
+                            </button>
+
+                            <button id="btnChangePwd" class="nav-icon-btn" title="更改密碼" aria-label="更改密碼">
+                                <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
+                                </svg>
+                            </button>
+
+                            <button id="btnLogout" class="nav-icon-btn" title="登出" aria-label="登出">
+                                <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <span id="roleBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 hidden">唯讀</span>
+                    </div>
+
+                    <!-- Row 2 (Mobile centered) / Center (Desktop): Today's Date DD/MM/YYYY (星期X) -->
+                    <div id="todayDateLabel" class="text-center text-xs font-bold tracking-wide" style="color: var(--nav-text);">
+                        --/--/----
+                    </div>
+
+                    <!-- Row 3 (Mobile centered) / Right (Desktop): Today + Page Flipper -->
+                    <div class="flex items-center justify-center md:justify-end gap-2">
+                        <button id="btnToday" class="px-2.5 py-1 rounded-full text-xs font-bold bg-[#bae6fd] text-[#0369a1] hover:bg-[#7dd3fc] transition">
+                            今日
+                        </button>
+                        <div class="flex items-center gap-1">
+                            <button id="btnPrevPage" class="nav-icon-btn w-8 h-8" aria-label="上一頁">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+                                </svg>
+                            </button>
+                            <span id="pageTitleLabel" class="min-w-[82px] text-center text-xs font-bold select-none" style="color: var(--nav-text);">封面</span>
+                            <button id="btnNextPage" class="nav-icon-btn w-8 h-8" aria-label="下一頁">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Month Quick-Jump Bar (1 - 12 evenly distributed) -->
+                <div id="monthQuickBar" class="grid grid-cols-12 gap-1 sm:gap-1.5 pt-0.5"></div>
+            </div>
+        </header>
+
+        <!-- Dynamic Planner Canvas -->
+        <main id="mainContent"></main>
+    </div>
+
+    <!-- Modal 1: Add / Edit Event -->
+    <div id="eventModal" class="modal-backdrop hidden">
+        <div class="modal-panel">
+            <div class="flex items-center justify-between mb-4">
+                <h2 id="eventModalTitle" class="text-base font-bold text-slate-800">新增行程</h2>
+                <button type="button" data-close="eventModal" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">✕</button>
+            </div>
+            <form id="eventForm" class="space-y-3.5">
+                <input type="hidden" id="eventIdInput">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">日期</label>
+                    <input id="eventDateInput" type="date" min="2027-01-01" max="2027-12-31" required
+                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-sky-300">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">行程名稱</label>
+                    <input id="eventTitleInput" type="text" required placeholder="例如：約食飯、睇戲、生日..."
+                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-sky-300">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">時間（24 小時制，可留空）</label>
+                    <div class="flex items-center gap-2">
+                        <select id="eventHourSelect" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-300"></select>
+                        <span class="font-bold text-slate-400">:</span>
+                        <select id="eventMinSelect" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-300"></select>
+                        <button type="button" id="clearTimeBtn" class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-600">清除</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1.5">文字顏色</label>
+                    <div id="eventColorSwatches" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">備註</label>
+                    <textarea id="eventNotesInput" rows="3" placeholder="地點、細節或其他備忘..."
+                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-sky-300 resize-none"></textarea>
+                </div>
+
+                <div class="flex items-center justify-between pt-1 pb-1 px-3 rounded-xl bg-pink-50/70 border border-pink-100">
+                    <span class="text-xs font-bold text-pink-700 flex items-center gap-1.5">
+                        <span class="inline-block w-2.5 h-2.5 bg-pink-500 rounded-sm"></span>
+                        當日桃紅三角形記號
+                    </span>
+                    <input id="eventMarkToggle" type="checkbox" class="w-4 h-4 accent-pink-500 cursor-pointer">
+                </div>
+
+                <div id="eventModalActions" class="flex items-center justify-between pt-2 gap-2">
+                    <div id="deleteEventZone">
+                        <button type="button" id="btnDeleteEvent" class="px-3.5 py-2 rounded-xl text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 transition hidden">刪除</button>
+                        <button type="button" id="btnConfirmDeleteEvent" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 transition hidden">確定刪除？</button>
+                    </div>
+                    <div class="flex items-center gap-2 ml-auto">
+                        <button type="button" data-close="eventModal" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-600">關閉</button>
+                        <button type="submit" id="btnSaveEvent" class="px-5 py-2 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white shadow-sm">儲存</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 2: Day All Events (+N click) -->
+    <div id="dayEventsModal" class="modal-backdrop hidden">
+        <div class="modal-panel">
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <h2 id="dayEventsTitle" class="text-base font-bold text-slate-800">當日全部行程</h2>
+                    <p id="dayEventsSub" class="text-xs text-slate-500 mt-0.5"></p>
+                </div>
+                <button type="button" data-close="dayEventsModal" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">✕</button>
+            </div>
+            <div id="dayEventsList" class="space-y-2 max-h-[55dvh] overflow-y-auto pr-1"></div>
+            <div class="flex items-center justify-end gap-2 mt-4 pt-3 border-t border-slate-100">
+                <button type="button" data-close="dayEventsModal" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-600">關閉</button>
+                <button type="button" id="btnDayModalAdd" class="px-4 py-2 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white shadow-sm">+ 新增行程</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 3: Appearance Settings -->
+    <div id="settingsModal" class="modal-backdrop hidden">
+        <div class="modal-panel">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-base font-bold text-slate-800">外觀設定</h2>
+                <button type="button" data-close="settingsModal" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">✕</button>
+            </div>
+
+            <div class="space-y-4">
+                <!-- Light / Dark Theme Switcher -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-2">外框主題模式</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" id="btnThemeLight" class="py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                            <span>☀️</span> 淺色主題
+                        </button>
+                        <button type="button" id="btnThemeDark" class="py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                            <span>🌙</span> 深色主題
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1.5">深色主題只會將頂部工具列及外框空白處轉為深炭灰，月曆與週計劃維持清爽白底。</p>
+                </div>
+
+                <hr class="border-slate-100">
+
+                <!-- Page Background Customization -->
+                <div id="bgSettingsSection" class="space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1.5">背景套用範圍</label>
+                        <div class="grid grid-cols-2 gap-2 text-xs">
+                            <label class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 cursor-pointer">
+                                <input type="radio" name="bgScope" value="page" checked class="accent-sky-600">
+                                <span class="font-semibold text-slate-700">只套用至本頁</span>
+                            </label>
+                            <label class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 cursor-pointer">
+                                <input type="radio" name="bgScope" value="global" class="accent-sky-600">
+                                <span class="font-semibold text-slate-700">套用至所有頁面</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1.5">外框底色</label>
+                        <div id="bgColorSwatches" class="flex flex-wrap items-center gap-2"></div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">背景圖片網址（或 GitHub 檔名如 jan.jpg）</label>
+                        <input id="bgImageUrlInput" type="text" placeholder="例如：jan.jpg 或 https://..."
+                            class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-sky-300">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">或從裝置揀選圖片（會自動壓縮）</label>
+                        <input id="bgImageFileInput" type="file" accept="image/*" class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100">
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between text-xs font-bold text-slate-600 mb-1">
+                            <span>背景圖片透明度</span>
+                            <span id="bgOpacityVal">35%</span>
+                        </div>
+                        <input id="bgOpacityInput" type="range" min="5" max="100" value="35" class="w-full accent-sky-600">
+                    </div>
+
+                    <div class="flex items-center justify-between pt-2">
+                        <button type="button" id="btnResetBg" class="px-3 py-2 rounded-xl text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100">重設背景</button>
+                        <button type="button" id="btnSaveSettings" class="px-5 py-2 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white shadow-sm">儲存背景</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 4: Search -->
+    <div id="searchModal" class="modal-backdrop hidden">
+        <div class="modal-panel">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-base font-bold text-slate-800">搜尋 2027 行程</h2>
+                <button type="button" data-close="searchModal" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">✕</button>
+            </div>
+            <input id="searchInput" type="text" placeholder="輸入關鍵字（行程名稱或備註）..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-sky-300 mb-3">
+            <div id="searchResults" class="space-y-2 max-h-[55dvh] overflow-y-auto pr-1"></div>
+        </div>
+    </div>
+
+    <!-- Modal 5: Change Password -->
+    <div id="changePwdModal" class="modal-backdrop hidden">
+        <div class="modal-panel">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-base font-bold text-slate-800">更改密碼</h2>
+                <button type="button" data-close="changePwdModal" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">✕</button>
+            </div>
+            <form id="changePwdForm" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">目前密碼</label>
+                    <input id="currentPwdInput" type="password" required placeholder="請輸入目前密碼"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-sky-300">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">新密碼（最少 6 位）</label>
+                    <input id="newPwdInput" type="password" required minlength="6" placeholder="請輸入新密碼"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-sky-300">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">確認新密碼</label>
+                    <input id="confirmNewPwdInput" type="password" required minlength="6" placeholder="請再輸入一次新密碼"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-sky-300">
+                </div>
+                <div id="changePwdMsg" class="hidden text-xs rounded-xl px-3 py-2 font-medium"></div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" data-close="changePwdModal" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-600">取消</button>
+                    <button type="submit" id="btnSubmitChangePwd" class="px-5 py-2 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white shadow-sm">更新密碼</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 6: Logout Confirmation -->
+    <div id="logoutModal" class="modal-backdrop hidden">
+        <div class="modal-panel max-w-[340px]">
+            <h2 class="text-base font-bold text-slate-800 mb-2">確定要登出？</h2>
+            <p class="text-xs text-slate-500 mb-5">登出後需要重新輸入帳戶及密碼先可以瀏覽手帳。</p>
+            <div class="flex items-center justify-end gap-2">
+                <button type="button" data-close="logoutModal" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-600">取消</button>
+                <button type="button" id="btnConfirmLogout" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white">登出</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toastBox"></div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import {
+            getAuth,
+            signInWithEmailAndPassword,
+            signOut,
+            onAuthStateChanged,
+            EmailAuthProvider,
+            reauthenticateWithCredential,
+            updatePassword
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            collection,
+            doc,
+            setDoc,
+            deleteDoc,
+            onSnapshot
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =========================================================================
+        // 1. USER CONFIGURATION (DO NOT REMOVE WHEN UPDATING)
+        // =========================================================================
+        const USER_CONFIG = {
+            appId: "planner-2027",
+            ownerAccount: "kaka@planner.local",
+            accountDomain: "planner.local",
+            firebaseConfig: {
+                apiKey: "AIzaSyBsjOzztyI0UklE2wv-wz1Xr88x94pJ5Lk",
+                authDomain: "kaka-schedule.firebaseapp.com",
+                projectId: "kaka-schedule",
+                storageBucket: "kaka-schedule.firebasestorage.app",
+                messagingSenderId: "714729553506",
+                appId: "1:714729553506:web:4b0b74cd2488c82bbb9b3b"
+            }
+        };
+
+        // =========================================================================
+        // 2. 2027 HONG KONG PUBLIC HOLIDAYS, SOLAR TERMS & LUNAR HELPER
+        // =========================================================================
+        const HK_HOLIDAYS_2027 = {
+            "2027-01-01": "元旦",
+            "2027-02-06": "農曆年初一",
+            "2027-02-08": "農曆年初三",
+            "2027-02-09": "農曆年初四",
+            "2027-03-26": "耶穌受難節",
+            "2027-03-27": "受難節翌日",
+            "2027-03-29": "復活節星期一",
+            "2027-04-05": "清明節",
+            "2027-05-01": "勞動節",
+            "2027-05-13": "佛誕",
+            "2027-06-09": "端午節",
+            "2027-07-01": "特區成立紀念日",
+            "2027-09-16": "中秋節翌日",
+            "2027-10-01": "國慶日",
+            "2027-10-08": "重陽節",
+            "2027-12-25": "聖誕節",
+            "2027-12-27": "聖誕後首週日"
+        };
+
+        const SOLAR_TERMS_2027 = {
+            "2027-01-05": "小寒", "2027-01-20": "大寒",
+            "2027-02-04": "立春", "2027-02-19": "雨水",
+            "2027-03-06": "驚蟄", "2027-03-21": "春分",
+            "2027-04-05": "清明", "2027-04-20": "穀雨",
+            "2027-05-06": "立夏", "2027-05-21": "小滿",
+            "2027-06-06": "芒種", "2027-06-21": "夏至",
+            "2027-07-07": "小暑", "2027-07-23": "大暑",
+            "2027-08-08": "立秋", "2027-08-23": "處暑",
+            "2027-09-08": "白露", "2027-09-23": "秋分",
+            "2027-10-08": "寒露", "2027-10-23": "霜降",
+            "2027-11-07": "立冬", "2027-11-22": "小雪",
+            "2027-12-07": "大雪", "2027-12-22": "冬至"
+        };
+
+        const LUNAR_DAYS = [
+            "", "初一", "初二", "初三", "初四", "初五", "初六", "初七", "初八", "初九", "初十",
+            "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十",
+            "廿一", "廿二", "廿三", "廿四", "廿五", "廿六", "廿七", "廿八", "廿九", "三十"
+        ];
+
+        const lunarFormatter = (() => {
+            try {
+                return new Intl.DateTimeFormat("zh-Hant-u-ca-chinese", { month: "short", day: "numeric" });
+            } catch (e) {
+                return null;
+            }
+        })();
+
+        function getLunarLabel(dateStr) {
+            if (SOLAR_TERMS_2027[dateStr]) return SOLAR_TERMS_2027[dateStr];
+            if (!lunarFormatter) return "";
+            try {
+                const [y, m, d] = dateStr.split("-").map(Number);
+                const parts = lunarFormatter.formatToParts(new Date(y, m - 1, d));
+                const dayPart = parts.find(p => p.type === "day")?.value || "";
+                const monthPart = parts.find(p => p.type === "month")?.value || "";
+                const dayNum = parseInt(dayPart, 10);
+                if (!isNaN(dayNum) && dayNum >= 1 && dayNum <= 30) {
+                    return dayNum === 1 ? (monthPart || "初一") : LUNAR_DAYS[dayNum];
+                }
+                return dayPart;
+            } catch (e) {
+                return "";
+            }
+        }
+
+        const WEEKDAYS_ZH = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+        const WEEKDAYS_SHORT = ["日", "一", "二", "三", "四", "五", "六"];
+
+        const EVENT_COLORS = [
+            { name: "炭灰", value: "#334155" },
+            { name: "深紫", value: "#6d28d9" },
+            { name: "靛藍", value: "#1d4ed8" },
+            { name: "青綠", value: "#0f766e" },
+            { name: "森林", value: "#15803d" },
+            { name: "暖橙", value: "#c2410c" },
+            { name: "玫瑰", value: "#be123c" },
+            { name: "桃粉", value: "#db2777" }
+        ];
+
+        const BG_SWATCHES = [
+            { name: "冰藍", value: "#e6f4fd" },
+            { name: "暖米白", value: "#f6f3ee" },
+            { name: "晨霧灰", value: "#eef2f6" },
+            { name: "鼠尾草", value: "#ebf3ed" },
+            { name: "柔粉砂", value: "#f8edf0" },
+            { name: "淡薰衣", value: "#f1eef9" },
+            { name: "純白", value: "#ffffff" }
+        ];
+
+        // =========================================================================
+        // 3. PAGE SEQUENCE BUILDER (Cover -> Year -> Month -> Month's Weeks ...)
+        // =========================================================================
+        function pad2(n) {
+            return String(n).padStart(2, "0");
+        }
+
+        function formatDateKey(y, m, d) {
+            return `${y}-${pad2(m)}-${pad2(d)}`;
+        }
+
+        function buildPages2027() {
+            const pages = [
+                { id: "cover", type: "cover", label: "封面" },
+                { id: "year", type: "year", label: "2027 年曆" }
+            ];
+
+            for (let m = 1; m <= 12; m++) {
+                pages.push({
+                    id: `month-${m}`,
+                    type: "month",
+                    month: m,
+                    label: `${m}/2027`
+                });
+
+                // Build Sunday-to-Saturday weeks covering this month
+                const firstDay = new Date(2027, m - 1, 1);
+                const lastDay = new Date(2027, m, 0);
+                const start = new Date(firstDay);
+                start.setDate(start.getDate() - start.getDay());
+
+                let weekIdx = 1;
+                while (start <= lastDay) {
+                    const days = [];
+                    for (let i = 0; i < 7; i++) {
+                        const dt = new Date(start);
+                        dt.setDate(start.getDate() + i);
+                        days.push({
+                            year: dt.getFullYear(),
+                            month: dt.getMonth() + 1,
+                            day: dt.getDate(),
+                            key: formatDateKey(dt.getFullYear(), dt.getMonth() + 1, dt.getDate()),
+                            inYear: dt.getFullYear() === 2027
+                        });
+                    }
+                    const first = days[0];
+                    const last = days[6];
+                    pages.push({
+                        id: `week-${m}-${weekIdx}`,
+                        type: "week",
+                        month: m,
+                        days,
+                        label: `${first.day}/${first.month} - ${last.day}/${last.month}`
+                    });
+                    start.setDate(start.getDate() + 7);
+                    weekIdx++;
+                }
+            }
+            return pages;
+        }
+
+        const PAGES = buildPages2027();
+
+        // =========================================================================
+        // 4. APPLICATION STATE
+        // =========================================================================
+        const state = {
+            user: null,
+            isOwner: false,
+            currentPageIdx: 0,
+            events: {},      // { [id]: { id, date, title, time, color, notes } }
+            marks: {},       // { "2027-01-09": true }
+            settings: {
+                theme: "light",
+                global: { bgColor: "#e6f4fd", bgImage: "", bgOpacity: 35 },
+                pages: {}
+            },
+            selectedEventColor: EVENT_COLORS[0].value,
+            selectedBgColor: "#e6f4fd",
+            pendingBgImageData: null,
+            activeDayModalDate: null
+        };
+
+        let fbApp = null;
+        let fbAuth = null;
+        let fbDb = null;
+        let unsubscribers = [];
+
+        // =========================================================================
+        // 5. LOCAL STORAGE FALLBACK & HELPERS
+        // =========================================================================
+        const LOCAL_KEY = "kaka_planner_2027_cache_v2";
+
+        function loadLocalState() {
+            try {
+                const raw = localStorage.getItem(LOCAL_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed.settings) {
+                    state.settings = {
+                        theme: parsed.settings.theme || "light",
+                        global: { bgColor: "#e6f4fd", bgImage: "", bgOpacity: 35, ...(parsed.settings.global || {}) },
+                        pages: parsed.settings.pages || {}
+                    };
+                }
+            } catch (e) {}
+        }
+
+        function saveLocalState() {
+            try {
+                localStorage.setItem(LOCAL_KEY, JSON.stringify({
+                    settings: state.settings
+                }));
+            } catch (e) {}
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const box = document.getElementById("toastBox");
+            if (!box) return;
+            box.textContent = msg;
+            box.classList.add("show");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => box.classList.remove("show"), 2400);
+        }
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function format24Time(timeStr) {
+            if (!timeStr) return "";
+            const m = String(timeStr).match(/^(\d{1,2}):(\d{2})/);
+            if (!m) return "";
+            const h = Math.min(23, Math.max(0, parseInt(m[1], 10)));
+            const min = Math.min(59, Math.max(0, parseInt(m[2], 10)));
+            return `${pad2(h)}:${pad2(min)}`;
+        }
+
+        function getEventsForDate(dateKey) {
+            return Object.values(state.events)
+                .filter(ev => ev.date === dateKey)
+                .sort((a, b) => {
+                    const ta = a.time || "99:99";
+                    const tb = b.time || "99:99";
+                    if (ta !== tb) return ta.localeCompare(tb);
+                    return (a.title || "").localeCompare(b.title || "");
+                });
+        }
+
+        // =========================================================================
+        // 6. THEME & PAGE BACKGROUND ENGINE
+        // =========================================================================
+        function getEffectivePageSettings(pageId) {
+            const globalCfg = state.settings.global || { bgColor: "#e6f4fd", bgImage: "", bgOpacity: 35 };
+            const pageCfg = (state.settings.pages && state.settings.pages[pageId]) || null;
+            if (!pageCfg) return { ...globalCfg };
+            return {
+                bgColor: pageCfg.bgColor || globalCfg.bgColor || "#e6f4fd",
+                bgImage: pageCfg.bgImage !== undefined ? pageCfg.bgImage : (globalCfg.bgImage || ""),
+                bgOpacity: pageCfg.bgOpacity !== undefined ? pageCfg.bgOpacity : (globalCfg.bgOpacity ?? 35)
+            };
+        }
+
+        function updateTheme() {
+            const isDark = state.settings.theme === "dark";
+            document.body.classList.toggle("theme-dark", isDark);
+
+            const page = PAGES[state.currentPageIdx] || PAGES[0];
+            const eff = getEffectivePageSettings(page.id);
+            const bgLayer = document.getElementById("pageBgLayer");
+
+            if (isDark) {
+                document.body.style.backgroundColor = "#1c1f24";
+            } else {
+                document.body.style.backgroundColor = eff.bgColor || "#e6f4fd";
+            }
+
+            if (bgLayer) {
+                if (eff.bgImage) {
+                    bgLayer.style.backgroundImage = `url("${eff.bgImage}")`;
+                    bgLayer.style.opacity = String((eff.bgOpacity ?? 35) / 100);
+                } else {
+                    bgLayer.style.backgroundImage = "none";
+                    bgLayer.style.opacity = "0";
+                }
+            }
+
+            // Update theme buttons inside settings modal if open
+            const btnLight = document.getElementById("btnThemeLight");
+            const btnDark = document.getElementById("btnThemeDark");
+            if (btnLight && btnDark) {
+                btnLight.className = `py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                    !isDark ? "bg-sky-50 border-sky-400 text-sky-700" : "bg-white border-slate-200 text-slate-600"
+                }`;
+                btnDark.className = `py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                    isDark ? "bg-slate-800 border-slate-700 text-white" : "bg-white border-slate-200 text-slate-600"
+                }`;
+            }
+        }
+
+        // =========================================================================
+        // 7. FIREBASE AUTH & FIRESTORE SYNC
+        // =========================================================================
+        function clearListeners() {
+            unsubscribers.forEach(fn => { try { fn(); } catch (e) {} });
+            unsubscribers = [];
+        }
+
+        function subscribeFirestore() {
+            clearListeners();
+            if (!fbDb) return;
+
+            const baseCol = ["artifacts", USER_CONFIG.appId, "planner", "shared"];
+
+            // Events collection
+            const eventsCol = collection(fbDb, ...baseCol, "events");
+            unsubscribers.push(onSnapshot(eventsCol, (snap) => {
+                const next = {};
+                snap.forEach(d => {
+                    next[d.id] = { id: d.id, ...d.data() };
+                });
+                state.events = next;
+                app.render();
+            }, (err) => {
+                console.error("Events sync error:", err);
+            }));
+
+            // Marks document
+            const marksDoc = doc(fbDb, ...baseCol, "meta", "marks");
+            unsubscribers.push(onSnapshot(marksDoc, (snap) => {
+                state.marks = snap.exists() ? (snap.data() || {}) : {};
+                app.render();
+            }, (err) => {
+                console.error("Marks sync error:", err);
+            }));
+
+            // Settings document
+            const settingsDoc = doc(fbDb, ...baseCol, "meta", "settings");
+            unsubscribers.push(onSnapshot(settingsDoc, (snap) => {
+                if (snap.exists()) {
+                    const data = snap.data() || {};
+                    state.settings = {
+                        theme: data.theme || state.settings.theme || "light",
+                        global: { bgColor: "#e6f4fd", bgImage: "", bgOpacity: 35, ...(data.global || {}) },
+                        pages: data.pages || {}
+                    };
+                    saveLocalState();
+                    updateTheme();
+                }
+            }, (err) => {
+                console.error("Settings sync error:", err);
+            }));
+        }
+
+        async function saveEventToCloud(ev) {
+            state.events[ev.id] = ev;
+            app.render();
+            if (!fbDb || !state.isOwner) return;
+            const ref = doc(fbDb, "artifacts", USER_CONFIG.appId, "planner", "shared", "events", ev.id);
+            await setDoc(ref, ev);
+        }
+
+        async function deleteEventFromCloud(evId) {
+            delete state.events[evId];
+            app.render();
+            if (!fbDb || !state.isOwner) return;
+            const ref = doc(fbDb, "artifacts", USER_CONFIG.appId, "planner", "shared", "events", evId);
+            await deleteDoc(ref);
+        }
+
+        async function saveMarkToCloud(dateKey, isMarked) {
+            if (isMarked) state.marks[dateKey] = true;
+            else delete state.marks[dateKey];
+            app.render();
+            if (!fbDb || !state.isOwner) return;
+            const ref = doc(fbDb, "artifacts", USER_CONFIG.appId, "planner", "shared", "meta", "marks");
+            await setDoc(ref, state.marks);
+        }
+
+        async function saveSettingsToCloud() {
+            saveLocalState();
+            updateTheme();
+            if (!fbDb || !state.isOwner) return;
+            const ref = doc(fbDb, "artifacts", USER_CONFIG.appId, "planner", "shared", "meta", "settings");
+            await setDoc(ref, state.settings);
+        }
+
+        function initFirebase() {
+            try {
+                fbApp = initializeApp(USER_CONFIG.firebaseConfig);
+                fbAuth = getAuth(fbApp);
+                fbDb = getFirestore(fbApp);
+
+                onAuthStateChanged(fbAuth, (user) => {
+                    if (user) {
+                        state.user = user;
+                        state.isOwner = (user.email || "").toLowerCase() === USER_CONFIG.ownerAccount.toLowerCase();
+                        document.getElementById("loginOverlay").classList.add("hidden");
+                        document.getElementById("appRoot").classList.remove("hidden");
+                        document.getElementById("roleBadge").classList.toggle("hidden", state.isOwner);
+                        subscribeFirestore();
+                        app.render();
+                    } else {
+                        clearListeners();
+                        state.user = null;
+                        state.isOwner = false;
+                        document.getElementById("appRoot").classList.add("hidden");
+                        document.getElementById("loginOverlay").classList.remove("hidden");
+                    }
+                });
+            } catch (err) {
+                console.error("Firebase init failed:", err);
+                showToast("Firebase 連線初始化失敗");
+            }
+        }
+
+        // =========================================================================
+        // 8. RENDERERS (HEADER, COVER, YEAR, MONTH, WEEK)
+        // =========================================================================
+        function renderTodayHeader() {
+            const now = new Date();
+            const dd = pad2(now.getDate());
+            const mm = pad2(now.getMonth() + 1);
+            const yyyy = now.getFullYear();
+            const wd = WEEKDAYS_ZH[now.getDay()];
+            const el = document.getElementById("todayDateLabel");
+            if (el) el.textContent = `${dd}/${mm}/${yyyy} (${wd})`;
+        }
+
+        function renderMonthQuickBar() {
+            const bar = document.getElementById("monthQuickBar");
+            if (!bar) return;
+            const curPage = PAGES[state.currentPageIdx];
+            const activeMonth = curPage && curPage.month ? curPage.month : null;
+
+            bar.innerHTML = "";
+            for (let m = 1; m <= 12; m++) {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = `month-pill${activeMonth === m ? " active" : ""}`;
+                btn.textContent = String(m);
+                btn.addEventListener("click", () => {
+                    const idx = PAGES.findIndex(p => p.id === `month-${m}`);
+                    if (idx >= 0) {
+                        state.currentPageIdx = idx;
+                        app.render();
+                    }
+                });
+                bar.appendChild(btn);
+            }
+        }
+
+        function renderCoverPage(container) {
+            container.innerHTML = `
+                <div class="flex-1 flex flex-col items-center justify-center py-2 sm:py-4">
+                    <div id="coverCard" class="w-full max-w-[440px] rounded-2xl overflow-hidden shadow-xl bg-white cursor-pointer transition hover:scale-[1.01]">
+                        <img src="2027.jpg" alt="2027 Cover"
+                            class="w-full h-auto max-h-[74dvh] object-contain block mx-auto"
+                            onerror="this.style.display='none'; document.getElementById('coverFallback').classList.remove('hidden');">
+                        <div id="coverFallback" class="hidden aspect-[3/4] w-full bg-gradient-to-b from-[#cfdce9] via-[#f6ead7] to-[#d9e7f4] flex flex-col items-center justify-center p-8 text-center">
+                            <div class="text-5xl font-extrabold tracking-widest text-[#3b526b] mb-3">2027</div>
+                            <div class="text-sm font-semibold text-[#5b728a]">Kaka Schedule</div>
+                            <div class="text-xs text-[#7c92a8] mt-4">請將封面圖命名為 2027.jpg 並放於同資料夾</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            const card = document.getElementById("coverCard");
+            if (card) {
+                card.addEventListener("click", () => {
+                    state.currentPageIdx = 1;
+                    app.render();
+                });
+            }
+        }
+
+        function renderYearPage(container) {
+            let html = `<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">`;
+            for (let m = 1; m <= 12; m++) {
+                const firstWd = new Date(2027, m - 1, 1).getDay();
+                const daysInMonth = new Date(2027, m, 0).getDate();
+                let cells = "";
+                for (let i = 0; i < firstWd; i++) cells += `<span></span>`;
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const key = formatDateKey(2027, m, d);
+                    const wd = (firstWd + d - 1) % 7;
+                    const isRed = wd === 0 || Boolean(HK_HOLIDAYS_2027[key]);
+                    const hasEv = getEventsForDate(key).length > 0;
+                    cells += `<span class="text-[10px] leading-5 rounded-full ${isRed ? "text-rose-500 font-bold" : "text-slate-700"} ${hasEv ? "bg-sky-100 font-bold" : ""}">${d}</span>`;
+                }
+                html += `
+                    <div data-jump-month="${m}" class="planner-card rounded-2xl p-3 cursor-pointer hover:shadow-md transition">
+                        <div class="text-sm font-bold text-slate-800 mb-2 flex items-center justify-between">
+                            <span>${m} 月</span>
+                            <span class="text-[10px] font-semibold text-slate-400">2027</span>
+                        </div>
+                        <div class="grid grid-cols-7 text-center text-[9px] font-bold text-slate-400 mb-1">
+                            <span class="text-rose-400">日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+                        </div>
+                        <div class="grid grid-cols-7 text-center gap-y-0.5">${cells}</div>
+                    </div>
+                `;
+            }
+            html += `</div>`;
+            container.innerHTML = html;
+
+            container.querySelectorAll("[data-jump-month]").forEach(el => {
+                el.addEventListener("click", () => {
+                    const m = Number(el.getAttribute("data-jump-month"));
+                    const idx = PAGES.findIndex(p => p.id === `month-${m}`);
+                    if (idx >= 0) {
+                        state.currentPageIdx = idx;
+                        app.render();
+                    }
+                });
+            });
+        }
+
+        function renderMonthPage(container, page) {
+            const m = page.month;
+            const firstWd = new Date(2027, m - 1, 1).getDay();
+            const daysInMonth = new Date(2027, m, 0).getDate();
+            const now = new Date();
+            const todayKey = formatDateKey(now.getFullYear(), now.getMonth() + 1, now.getDate());
+
+            let headerHtml = `<div class="grid grid-cols-7 gap-1.5 sm:gap-2 mb-1.5 text-center text-xs font-bold">`;
+            WEEKDAYS_SHORT.forEach((w, idx) => {
+                headerHtml += `<div style="color: ${idx === 0 ? "var(--weekday-sun)" : "var(--weekday-text)"};">${w}</div>`;
+            });
+            headerHtml += `</div>`;
+
+            let gridHtml = `<div class="grid grid-cols-7 gap-1.5 sm:gap-2">`;
+            for (let i = 0; i < firstWd; i++) {
+                gridHtml += `<div class="day-cell empty-cell"></div>`;
+            }
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const key = formatDateKey(2027, m, d);
+                const wd = (firstWd + d - 1) % 7;
+                const holiday = HK_HOLIDAYS_2027[key] || "";
+                const lunar = getLunarLabel(key);
+                const isRed = wd === 0 || Boolean(holiday);
+                const isToday = key === todayKey;
+                const isMarked = Boolean(state.marks[key]);
+                const dayEvents = getEventsForDate(key);
+
+                const maxVisible = dayEvents.length > 4 ? 3 : 4;
+                const visibleEvents = dayEvents.slice(0, maxVisible);
+                const overflowCount = dayEvents.length - visibleEvents.length;
+
+                let eventsHtml = visibleEvents.map(ev => {
+                    const t = format24Time(ev.time);
+                    const label = t ? `${t} ${ev.title}` : ev.title;
+                    return `<div class="event-chip" data-event-id="${escapeHtml(ev.id)}" style="color: ${escapeHtml(ev.color || "#334155")};">${escapeHtml(label)}</div>`;
+                }).join("");
+
+                if (overflowCount > 0) {
+                    eventsHtml += `<button type="button" data-more-date="${key}" class="mt-auto text-left text-[10.5px] font-bold text-sky-600 hover:text-sky-700 px-1 py-0.5 rounded hover:bg-sky-50 w-full">+${overflowCount}</button>`;
+                }
+
+                gridHtml += `
+                    <div class="day-cell${isToday ? " is-today" : ""}" data-day-key="${key}">
+                        ${isMarked ? `<div class="magenta-mark"></div>` : ""}
+                        <div class="flex items-start justify-between gap-0.5 mb-0.5">
+                            <span class="text-[9.5px] leading-tight font-bold text-rose-500 truncate max-w-[60%]">${escapeHtml(holiday)}</span>
+                            <span class="text-xs sm:text-sm font-extrabold leading-none ${isRed ? "text-rose-500" : "text-slate-700"}">${d}</span>
+                        </div>
+                        <div class="text-[9.5px] text-right leading-none mb-1 ${isRed ? "text-rose-400" : "text-slate-400"}">${escapeHtml(lunar)}</div>
+                        <div class="flex-1 flex flex-col gap-0.5 overflow-hidden">
+                            ${eventsHtml}
+                        </div>
+                    </div>
+                `;
+            }
+
+            gridHtml += `</div>`;
+            container.innerHTML = headerHtml + gridHtml;
+
+            // Bind cell, event, and +N clicks
+            container.querySelectorAll("[data-more-date]").forEach(btn => {
+                btn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    openDayEventsModal(btn.getAttribute("data-more-date"));
+                });
+            });
+
+            container.querySelectorAll("[data-event-id]").forEach(el => {
+                el.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    const ev = state.events[el.getAttribute("data-event-id")];
+                    if (ev) openEventModal(ev.date, ev);
+                });
+            });
+
+            container.querySelectorAll("[data-day-key]").forEach(cell => {
+                cell.addEventListener("click", () => {
+                    const key = cell.getAttribute("data-day-key");
+                    if (state.isOwner) {
+                        openEventModal(key, null);
+                    } else {
+                        openDayEventsModal(key);
+                    }
+                });
+            });
+        }
+
+        function renderWeekCol(dayInfo, wdIdx) {
+            const holiday = dayInfo.inYear ? (HK_HOLIDAYS_2027[dayInfo.key] || "") : "";
+            const lunar = getLunarLabel(dayInfo.key);
+            const isRed = wdIdx === 0 || Boolean(holiday);
+            const isMarked = Boolean(state.marks[dayInfo.key]);
+            const dayEvents = getEventsForDate(dayInfo.key);
+
+            const eventsHtml = dayEvents.map(ev => {
+                const t = format24Time(ev.time);
+                return `
+                    <div data-event-id="${escapeHtml(ev.id)}" class="p-1.5 rounded-lg bg-slate-50 hover:bg-sky-50/70 cursor-pointer transition border border-slate-100">
+                        ${t ? `<div class="text-[10px] font-bold text-slate-400 leading-tight">${escapeHtml(t)}</div>` : ""}
+                        <div class="text-xs font-bold leading-snug break-words" style="color: ${escapeHtml(ev.color || "#334155")};">${escapeHtml(ev.title)}</div>
+                        ${ev.notes ? `<div class="text-[10px] text-slate-400 truncate mt-0.5">${escapeHtml(ev.notes)}</div>` : ""}
+                    </div>
+                `;
+            }).join("");
+
+            const addBtnHtml = (state.isOwner && dayInfo.inYear)
+                ? `<button type="button" data-add-date="${dayInfo.key}" class="mt-auto mx-auto w-8 h-8 rounded-full border border-slate-200 hover:border-sky-300 hover:bg-sky-50 text-slate-400 hover:text-sky-600 flex items-center justify-center text-lg leading-none transition">+</button>`
+                : "";
+
+            return `
+                <div class="week-col">
+                    ${isMarked ? `<div class="magenta-mark"></div>` : ""}
+                    <div class="text-center mb-2">
+                        <div class="text-xs font-bold ${wdIdx === 0 ? "text-rose-500" : "text-slate-600"}">${WEEKDAYS_ZH[wdIdx]}</div>
+                        <div class="text-sm sm:text-base font-extrabold mt-0.5 ${isRed ? "text-rose-500" : "text-slate-800"}">${dayInfo.day}</div>
+                        <div class="text-[10px] ${isRed ? "text-rose-400" : "text-slate-400"}">${escapeHtml(lunar)}</div>
+                        ${holiday ? `<div class="text-[10px] font-bold text-rose-500 mt-0.5">${escapeHtml(holiday)}</div>` : ""}
+                    </div>
+                    <div class="flex-1 space-y-1.5 mb-2">${eventsHtml}</div>
+                    ${addBtnHtml}
+                </div>
+            `;
+        }
+
+        function renderWeekPage(container, page) {
+            const topDays = page.days.slice(0, 4);    // Sun - Wed
+            const bottomDays = page.days.slice(4, 7); // Thu - Sat
+
+            container.innerHTML = `
+                <div class="space-y-3">
+                    <div class="planner-card rounded-2xl grid grid-cols-4 overflow-hidden">
+                        ${topDays.map((d, i) => renderWeekCol(d, i)).join("")}
+                    </div>
+                    <div class="planner-card rounded-2xl grid grid-cols-3 overflow-hidden">
+                        ${bottomDays.map((d, i) => renderWeekCol(d, i + 4)).join("")}
+                    </div>
+                </div>
+            `;
+
+            container.querySelectorAll("[data-event-id]").forEach(el => {
+                el.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    const ev = state.events[el.getAttribute("data-event-id")];
+                    if (ev) openEventModal(ev.date, ev);
+                });
+            });
+
+            container.querySelectorAll("[data-add-date]").forEach(btn => {
+                btn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    openEventModal(btn.getAttribute("data-add-date"), null);
+                });
+            });
+        }
+
+        // =========================================================================
+        // 9. MODALS LOGIC
+        // =========================================================================
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.add("hidden");
+        }
+
+        function openModal(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.remove("hidden");
+        }
+
+        function populate24HourSelects() {
+            const hSel = document.getElementById("eventHourSelect");
+            const mSel = document.getElementById("eventMinSelect");
+            if (!hSel || !mSel) return;
+
+            hSel.innerHTML = `<option value="">-- 時</option>` +
+                Array.from({ length: 24 }, (_, i) => `<option value="${pad2(i)}">${pad2(i)} 時</option>`).join("");
+            mSel.innerHTML = `<option value="">-- 分</option>` +
+                Array.from({ length: 60 }, (_, i) => `<option value="${pad2(i)}">${pad2(i)} 分</option>`).join("");
+
+            hSel.addEventListener("change", () => {
+                if (hSel.value !== "" && mSel.value === "") {
+                    mSel.value = "00";
+                }
+            });
+        }
+
+        function renderColorSwatches() {
+            const wrap = document.getElementById("eventColorSwatches");
+            if (!wrap) return;
+            wrap.innerHTML = EVENT_COLORS.map(c => `
+                <button type="button" data-ev-color="${c.value}" title="${c.name}"
+                    class="w-7 h-7 rounded-full border-2 transition ${state.selectedEventColor === c.value ? "border-slate-900 scale-110" : "border-white shadow-sm"}"
+                    style="background-color: ${c.value};"></button>
+            `).join("");
+
+            wrap.querySelectorAll("[data-ev-color]").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    if (!state.isOwner) return;
+                    state.selectedEventColor = btn.getAttribute("data-ev-color");
+                    renderColorSwatches();
+                });
+            });
+        }
+
+        function openEventModal(dateKey, eventObj) {
+            const isEdit = Boolean(eventObj);
+            const readOnly = !state.isOwner;
+
+            document.getElementById("eventModalTitle").textContent = readOnly
+                ? "行程詳情"
+                : (isEdit ? "編輯行程" : "新增行程");
+
+            document.getElementById("eventIdInput").value = isEdit ? eventObj.id : "";
+            document.getElementById("eventDateInput").value = dateKey || "2027-01-01";
+            document.getElementById("eventTitleInput").value = isEdit ? (eventObj.title || "") : "";
+            document.getElementById("eventNotesInput").value = isEdit ? (eventObj.notes || "") : "";
+
+            const t = isEdit ? format24Time(eventObj.time) : "";
+            if (t) {
+                const [hh, mm] = t.split(":");
+                document.getElementById("eventHourSelect").value = hh;
+                document.getElementById("eventMinSelect").value = mm;
+            } else {
+                document.getElementById("eventHourSelect").value = "";
+                document.getElementById("eventMinSelect").value = "";
+            }
+
+            state.selectedEventColor = (isEdit && eventObj.color) ? eventObj.color : EVENT_COLORS[0].value;
+            renderColorSwatches();
+
+            document.getElementById("eventMarkToggle").checked = Boolean(state.marks[dateKey]);
+
+            // Read-only toggles
+            ["eventDateInput", "eventTitleInput", "eventHourSelect", "eventMinSelect", "eventNotesInput", "eventMarkToggle", "clearTimeBtn"]
+                .forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.disabled = readOnly;
+                });
+
+            const btnSave = document.getElementById("btnSaveEvent");
+            const btnDel = document.getElementById("btnDeleteEvent");
+            const btnConfirmDel = document.getElementById("btnConfirmDeleteEvent");
+            btnSave.classList.toggle("hidden", readOnly);
+            btnDel.classList.toggle("hidden", readOnly || !isEdit);
+            btnConfirmDel.classList.add("hidden");
+
+            openModal("eventModal");
+        }
+
+        function openDayEventsModal(dateKey) {
+            state.activeDayModalDate = dateKey;
+            const [y, m, d] = dateKey.split("-").map(Number);
+            const wd = WEEKDAYS_ZH[new Date(y, m - 1, d).getDay()];
+            const lunar = getLunarLabel(dateKey);
+            const holiday = HK_HOLIDAYS_2027[dateKey] || "";
+
+            document.getElementById("dayEventsTitle").textContent = `${pad2(d)}/${pad2(m)}/${y} (${wd})`;
+            document.getElementById("dayEventsSub").textContent = [lunar, holiday].filter(Boolean).join(" ・ ");
+
+            const list = document.getElementById("dayEventsList");
+            const dayEvents = getEventsForDate(dateKey);
+
+            if (dayEvents.length === 0) {
+                list.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">當日暫時未有行程</div>`;
+            } else {
+                list.innerHTML = dayEvents.map(ev => {
+                    const t = format24Time(ev.time);
+                    return `
+                        <div data-open-ev="${escapeHtml(ev.id)}" class="p-3 rounded-xl border border-slate-100 bg-slate-50 hover:bg-sky-50 cursor-pointer transition flex items-start gap-2.5">
+                            <span class="w-2.5 h-2.5 rounded-full mt-1 shrink-0" style="background-color: ${escapeHtml(ev.color || "#334155")};"></span>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-2">
+                                    ${t ? `<span class="text-xs font-bold text-slate-500">${escapeHtml(t)}</span>` : ""}
+                                    <span class="text-sm font-bold truncate" style="color: ${escapeHtml(ev.color || "#334155")};">${escapeHtml(ev.title)}</span>
+                                </div>
+                                ${ev.notes ? `<p class="text-xs text-slate-500 mt-1 break-words">${escapeHtml(ev.notes)}</p>` : ""}
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+
+                list.querySelectorAll("[data-open-ev]").forEach(el => {
+                    el.addEventListener("click", () => {
+                        const ev = state.events[el.getAttribute("data-open-ev")];
+                        closeModal("dayEventsModal");
+                        if (ev) openEventModal(ev.date, ev);
+                    });
+                });
+            }
+
+            document.getElementById("btnDayModalAdd").classList.toggle("hidden", !state.isOwner);
+            openModal("dayEventsModal");
+        }
+
+        function renderBgSwatches() {
+            const wrap = document.getElementById("bgColorSwatches");
+            if (!wrap) return;
+            wrap.innerHTML = BG_SWATCHES.map(s => `
+                <button type="button" data-bg-swatch="${s.value}" title="${s.name}"
+                    class="w-7 h-7 rounded-full border-2 transition ${state.selectedBgColor === s.value ? "border-sky-600 scale-110" : "border-slate-200"}"
+                    style="background-color: ${s.value};"></button>
+            `).join("") + `<input id="customBgColorPicker" type="color" value="${state.selectedBgColor}" class="w-7 h-7 rounded-full cursor-pointer border border-slate-200 p-0">`;
+
+            wrap.querySelectorAll("[data-bg-swatch]").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    state.selectedBgColor = btn.getAttribute("data-bg-swatch");
+                    renderBgSwatches();
+                });
+            });
+
+            const picker = document.getElementById("customBgColorPicker");
+            if (picker) {
+                picker.addEventListener("input", () => {
+                    state.selectedBgColor = picker.value;
+                });
+            }
+        }
+
+        function openSettingsModal() {
+            const page = PAGES[state.currentPageIdx];
+            const eff = getEffectivePageSettings(page.id);
+            state.selectedBgColor = eff.bgColor || "#e6f4fd";
+            state.pendingBgImageData = null;
+
+            document.getElementById("bgImageUrlInput").value = (eff.bgImage && !eff.bgImage.startsWith("data:")) ? eff.bgImage : "";
+            document.getElementById("bgImageFileInput").value = "";
+            document.getElementById("bgOpacityInput").value = String(eff.bgOpacity ?? 35);
+            document.getElementById("bgOpacityVal").textContent = `${eff.bgOpacity ?? 35}%`;
+            document.getElementById("bgSettingsSection").classList.toggle("hidden", !state.isOwner);
+
+            renderBgSwatches();
+            updateTheme();
+            openModal("settingsModal");
+        }
+
+        function renderSearchResults(query) {
+            const wrap = document.getElementById("searchResults");
+            const q = (query || "").trim().toLowerCase();
+            const matches = Object.values(state.events)
+                .filter(ev => !q || (ev.title || "").toLowerCase().includes(q) || (ev.notes || "").toLowerCase().includes(q))
+                .sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
+
+            if (matches.length === 0) {
+                wrap.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">搵唔到相關行程</div>`;
+                return;
+            }
+
+            wrap.innerHTML = matches.map(ev => {
+                const t = format24Time(ev.time);
+                const [y, m, d] = (ev.date || "2027-01-01").split("-");
+                return `
+                    <div data-search-ev="${escapeHtml(ev.id)}" class="p-3 rounded-xl border border-slate-100 bg-slate-50 hover:bg-sky-50 cursor-pointer transition">
+                        <div class="flex items-center justify-between text-[11px] text-slate-500 font-bold mb-0.5">
+                            <span>${d}/${m}/${y}</span>
+                            <span>${t}</span>
+                        </div>
+                        <div class="text-sm font-bold" style="color: ${escapeHtml(ev.color || "#334155")};">${escapeHtml(ev.title)}</div>
+                        ${ev.notes ? `<div class="text-xs text-slate-500 truncate mt-0.5">${escapeHtml(ev.notes)}</div>` : ""}
+                    </div>
+                `;
+            }).join("");
+
+            wrap.querySelectorAll("[data-search-ev]").forEach(el => {
+                el.addEventListener("click", () => {
+                    const ev = state.events[el.getAttribute("data-search-ev")];
+                    if (!ev) return;
+                    const monthNum = parseInt(ev.date.split("-")[1], 10);
+                    const idx = PAGES.findIndex(p => p.id === `month-${monthNum}`);
+                    if (idx >= 0) {
+                        state.currentPageIdx = idx;
+                        app.render();
+                    }
+                    closeModal("searchModal");
+                    openEventModal(ev.date, ev);
+                });
+            });
+        }
+
+        // =========================================================================
+        // 10. CORE APP CONTROLLER
+        // =========================================================================
+        const app = {
+            render() {
+                renderTodayHeader();
+                renderMonthQuickBar();
+                updateTheme();
+
+                const page = PAGES[state.currentPageIdx] || PAGES[0];
+                const titleEl = document.getElementById("pageTitleLabel");
+                if (titleEl) titleEl.textContent = page.label;
+
+                const main = document.getElementById("mainContent");
+                if (!main) return;
+
+                if (page.type === "cover") renderCoverPage(main);
+                else if (page.type === "year") renderYearPage(main);
+                else if (page.type === "month") renderMonthPage(main, page);
+                else if (page.type === "week") renderWeekPage(main, page);
+            }
+        };
+
+        // =========================================================================
+        // 11. EVENT LISTENERS
+        // =========================================================================
+        function bindUIEvents() {
+            // Close modal triggers
+            document.querySelectorAll("[data-close]").forEach(btn => {
+                btn.addEventListener("click", () => closeModal(btn.getAttribute("data-close")));
+            });
+
+            document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
+                backdrop.addEventListener("click", (e) => {
+                    if (e.target === backdrop) backdrop.classList.add("hidden");
+                });
+            });
+
+            // Password visibility toggle on login
+            document.getElementById("togglePwdBtn").addEventListener("click", () => {
+                const inp = document.getElementById("loginPassword");
+                inp.type = inp.type === "password" ? "text" : "password";
+            });
+
+            // Login form submit
+            document.getElementById("loginForm").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const errBox = document.getElementById("loginError");
+                const btn = document.getElementById("loginSubmitBtn");
+                errBox.classList.add("hidden");
+
+                let rawAcc = document.getElementById("loginAccount").value.trim();
+                const pwd = document.getElementById("loginPassword").value;
+                if (!rawAcc) return;
+                const email = rawAcc.includes("@") ? rawAcc : `${rawAcc}@${USER_CONFIG.accountDomain}`;
+
+                btn.disabled = true;
+                btn.textContent = "登入中...";
+                try {
+                    await signInWithEmailAndPassword(fbAuth, email, pwd);
+                    document.getElementById("loginPassword").value = "";
+                } catch (err) {
+                    errBox.textContent = "帳戶名稱或密碼不正確，請再試一次。";
+                    errBox.classList.remove("hidden");
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = "登入";
+                }
+            });
+
+            // Top nav buttons
+            document.getElementById("btnCover").addEventListener("click", () => {
+                state.currentPageIdx = 0;
+                app.render();
+            });
+
+            document.getElementById("btnYearView").addEventListener("click", () => {
+                state.currentPageIdx = 1;
+                app.render();
+            });
+
+            document.getElementById("btnPrevPage").addEventListener("click", () => {
+                state.currentPageIdx = (state.currentPageIdx - 1 + PAGES.length) % PAGES.length;
+                app.render();
+            });
+
+            document.getElementById("btnNextPage").addEventListener("click", () => {
+                state.currentPageIdx = (state.currentPageIdx + 1) % PAGES.length;
+                app.render();
+            });
+
+            document.getElementById("btnToday").addEventListener("click", () => {
+                const now = new Date();
+                const targetMonth = now.getFullYear() === 2027 ? (now.getMonth() + 1) : 1;
+                const idx = PAGES.findIndex(p => p.id === `month-${targetMonth}`);
+                state.currentPageIdx = idx >= 0 ? idx : 2;
+                app.render();
+            });
+
+            document.getElementById("btnSearch").addEventListener("click", () => {
+                const inp = document.getElementById("searchInput");
+                inp.value = "";
+                renderSearchResults("");
+                openModal("searchModal");
+                setTimeout(() => inp.focus(), 50);
+            });
+
+            document.getElementById("searchInput").addEventListener("input", (e) => {
+                renderSearchResults(e.target.value);
+            });
+
+            document.getElementById("btnSettings").addEventListener("click", openSettingsModal);
+
+            document.getElementById("btnChangePwd").addEventListener("click", () => {
+                document.getElementById("changePwdForm").reset();
+                document.getElementById("changePwdMsg").classList.add("hidden");
+                openModal("changePwdModal");
+            });
+
+            document.getElementById("btnLogout").addEventListener("click", () => {
+                openModal("logoutModal");
+            });
+
+            document.getElementById("btnConfirmLogout").addEventListener("click", async () => {
+                closeModal("logoutModal");
+                if (fbAuth) await signOut(fbAuth);
+            });
+
+            // Day All Events modal -> Add Event
+            document.getElementById("btnDayModalAdd").addEventListener("click", () => {
+                const d = state.activeDayModalDate;
+                closeModal("dayEventsModal");
+                if (d) openEventModal(d, null);
+            });
+
+            // Event form clear time
+            document.getElementById("clearTimeBtn").addEventListener("click", () => {
+                document.getElementById("eventHourSelect").value = "";
+                document.getElementById("eventMinSelect").value = "";
+            });
+
+            // Event form save
+            document.getElementById("eventForm").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                if (!state.isOwner) return;
+
+                const existingId = document.getElementById("eventIdInput").value;
+                const date = document.getElementById("eventDateInput").value;
+                const title = document.getElementById("eventTitleInput").value.trim();
+                const hh = document.getElementById("eventHourSelect").value;
+                const mm = document.getElementById("eventMinSelect").value;
+                const notes = document.getElementById("eventNotesInput").value.trim();
+                const marked = document.getElementById("eventMarkToggle").checked;
+
+                if (!date || !title) return;
+                const time = hh !== "" ? `${hh}:${mm || "00"}` : "";
+
+                const ev = {
+                    id: existingId || `ev_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                    date,
+                    title,
+                    time,
+                    color: state.selectedEventColor,
+                    notes
+                };
+
+                try {
+                    await saveEventToCloud(ev);
+                    await saveMarkToCloud(date, marked);
+                    closeModal("eventModal");
+                    showToast("已儲存行程");
+                } catch (err) {
+                    console.error(err);
+                    showToast("儲存失敗，請檢查網絡連線");
+                }
+            });
+
+            // Event delete (two-step inline confirmation)
+            document.getElementById("btnDeleteEvent").addEventListener("click", () => {
+                document.getElementById("btnDeleteEvent").classList.add("hidden");
+                document.getElementById("btnConfirmDeleteEvent").classList.remove("hidden");
+            });
+
+            document.getElementById("btnConfirmDeleteEvent").addEventListener("click", async () => {
+                const id = document.getElementById("eventIdInput").value;
+                if (!id || !state.isOwner) return;
+                try {
+                    await deleteEventFromCloud(id);
+                    closeModal("eventModal");
+                    showToast("已刪除行程");
+                } catch (err) {
+                    showToast("刪除失敗，請重試");
+                }
+            });
+
+            // Theme toggle buttons
+            document.getElementById("btnThemeLight").addEventListener("click", async () => {
+                state.settings.theme = "light";
+                await saveSettingsToCloud();
+                showToast("已切換至淺色主題");
+            });
+
+            document.getElementById("btnThemeDark").addEventListener("click", async () => {
+                state.settings.theme = "dark";
+                await saveSettingsToCloud();
+                showToast("已切換至深色主題");
+            });
+
+            // Background settings
+            document.getElementById("bgOpacityInput").addEventListener("input", (e) => {
+                document.getElementById("bgOpacityVal").textContent = `${e.target.value}%`;
+            });
+
+            document.getElementById("bgImageFileInput").addEventListener("change", (e) => {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const maxW = 900;
+                        const scale = Math.min(1, maxW / img.width);
+                        const canvas = document.createElement("canvas");
+                        canvas.width = Math.round(img.width * scale);
+                        canvas.height = Math.round(img.height * scale);
+                        const ctx = canvas.getContext("2d");
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        state.pendingBgImageData = canvas.toDataURL("image/jpeg", 0.72);
+                        showToast("已載入圖片，請按儲存背景");
+                    };
+                    img.src = reader.result;
+                };
+                reader.readAsDataURL(file);
+            });
+
+            document.getElementById("btnSaveSettings").addEventListener("click", async () => {
+                if (!state.isOwner) return;
+                const scope = document.querySelector('input[name="bgScope"]:checked')?.value || "page";
+                const urlVal = document.getElementById("bgImageUrlInput").value.trim();
+                const opacityVal = Number(document.getElementById("bgOpacityInput").value) || 35;
+                const page = PAGES[state.currentPageIdx];
+                const curEff = getEffectivePageSettings(page.id);
+
+                const newCfg = {
+                    bgColor: state.selectedBgColor,
+                    bgImage: state.pendingBgImageData !== null ? state.pendingBgImageData : (urlVal || curEff.bgImage || ""),
+                    bgOpacity: opacityVal
+                };
+
+                if (scope === "global") {
+                    state.settings.global = newCfg;
+                    state.settings.pages = {};
+                } else {
+                    state.settings.pages = state.settings.pages || {};
+                    state.settings.pages[page.id] = newCfg;
+                }
+
+                try {
+                    await saveSettingsToCloud();
+                    closeModal("settingsModal");
+                    showToast("已儲存外觀設定");
+                } catch (err) {
+                    showToast("儲存失敗（圖片可能過大）");
+                }
+            });
+
+            document.getElementById("btnResetBg").addEventListener("click", async () => {
+                if (!state.isOwner) return;
+                const scope = document.querySelector('input[name="bgScope"]:checked')?.value || "page";
+                const page = PAGES[state.currentPageIdx];
+
+                if (scope === "global") {
+                    state.settings.global = { bgColor: "#e6f4fd", bgImage: "", bgOpacity: 35 };
+                    state.settings.pages = {};
+                } else if (state.settings.pages) {
+                    delete state.settings.pages[page.id];
+                }
+                state.pendingBgImageData = null;
+                await saveSettingsToCloud();
+                closeModal("settingsModal");
+                showToast("已重設背景");
+            });
+
+            // Change Password form
+            document.getElementById("changePwdForm").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const msgBox = document.getElementById("changePwdMsg");
+                const btn = document.getElementById("btnSubmitChangePwd");
+                const currentPwd = document.getElementById("currentPwdInput").value;
+                const newPwd = document.getElementById("newPwdInput").value;
+                const confirmPwd = document.getElementById("confirmNewPwdInput").value;
+
+                msgBox.classList.add("hidden");
+
+                if (newPwd.length < 6) {
+                    msgBox.textContent = "新密碼最少需要 6 個字元。";
+                    msgBox.className = "text-xs rounded-xl px-3 py-2 font-medium bg-rose-50 text-rose-600 border border-rose-200";
+                    return;
+                }
+                if (newPwd !== confirmPwd) {
+                    msgBox.textContent = "兩次輸入的新密碼不一致。";
+                    msgBox.className = "text-xs rounded-xl px-3 py-2 font-medium bg-rose-50 text-rose-600 border border-rose-200";
+                    return;
+                }
+                if (!fbAuth || !fbAuth.currentUser) {
+                    msgBox.textContent = "目前未登入，無法更改密碼。";
+                    msgBox.className = "text-xs rounded-xl px-3 py-2 font-medium bg-rose-50 text-rose-600 border border-rose-200";
+                    return;
+                }
+
+                btn.disabled = true;
+                btn.textContent = "更新中...";
+                try {
+                    const user = fbAuth.currentUser;
+                    const cred = EmailAuthProvider.credential(user.email, currentPwd);
+                    await reauthenticateWithCredential(user, cred);
+                    await updatePassword(user, newPwd);
+                    msgBox.textContent = "密碼已成功更新！";
+                    msgBox.className = "text-xs rounded-xl px-3 py-2 font-medium bg-emerald-50 text-emerald-700 border border-emerald-200";
+                    setTimeout(() => closeModal("changePwdModal"), 1100);
+                } catch (err) {
+                    msgBox.textContent = "目前密碼不正確，或更新失敗，請重試。";
+                    msgBox.className = "text-xs rounded-xl px-3 py-2 font-medium bg-rose-50 text-rose-600 border border-rose-200";
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = "更新密碼";
+                }
+            });
+        }
+
+        // =========================================================================
+        // 12. APP ICON GENERATOR (Black Background + Crisp White "2027")
+        // =========================================================================
         const generateAppIcon = () => {
             try {
-                const canvas = document.createElement('canvas');
+                const canvas = document.createElement("canvas");
                 canvas.width = 512;
                 canvas.height = 512;
-                const ctx = canvas.getContext('2d');
+                const ctx = canvas.getContext("2d");
                 if (!ctx) return;
 
-                ctx.fillStyle = '#000000';
+                ctx.fillStyle = "#000000";
                 ctx.fillRect(0, 0, 512, 512);
 
-                ctx.fillStyle = '#FFFFFF';
+                ctx.fillStyle = "#FFFFFF";
                 ctx.font = '700 175px "Nunito", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText('2027', 256, 266);
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText("2027", 256, 266);
 
-                const pngUrl = canvas.toDataURL('image/png');
-                const appleLink = document.getElementById('dynamicAppleIcon');
+                const pngUrl = canvas.toDataURL("image/png");
+                const appleLink = document.getElementById("dynamicAppleIcon");
                 if (appleLink) appleLink.href = pngUrl;
-                const favLink = document.getElementById('dynamicFavicon');
+                const favLink = document.getElementById("dynamicFavicon");
                 if (favLink) {
-                    favLink.type = 'image/png';
+                    favLink.type = "image/png";
                     favLink.href = pngUrl;
                 }
             } catch (e) {}
         };
 
         // Bootstrap
-        window.addEventListener('DOMContentLoaded', () => {
+        window.addEventListener("DOMContentLoaded", () => {
             generateAppIcon();
             if (document.fonts && document.fonts.ready) {
                 document.fonts.ready.then(generateAppIcon);
             }
             populate24HourSelects();
             loadLocalState();
+            bindUIEvents();
             app.render();
             initFirebase();
         });
