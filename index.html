@@ -8,6 +8,11 @@
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
+        html, body {
+            width: 100%;
+            max-width: 100%;
+            overflow-x: hidden;
+        }
         body {
             font-family: 'Nunito', sans-serif;
             background-color: #f5f5f4; /* stone-100 default */
@@ -65,7 +70,7 @@
         }
     </style>
 </head>
-<body class="text-stone-800 h-screen flex flex-col overflow-hidden bg-white" id="appBody">
+<body class="text-stone-800 h-[100dvh] w-full flex flex-col overflow-hidden bg-white" id="appBody">
 
     <!-- Dedicated Background Layers (Color + Image with adjustable opacity) -->
     <div id="appBgColorLayer" class="fixed inset-0 z-0 pointer-events-none transition-colors duration-500" style="background-color: #f5f5f4;"></div>
@@ -129,88 +134,90 @@
     </div>
 
     <!-- Top Navigation Bar -->
-    <header class="glass-panel sticky top-0 z-20 px-3 sm:px-4 py-2.5 flex flex-col gap-2 shadow-sm">
-        <!-- Top Row: Tools, Today's Date (Non-button), Page Controls -->
-        <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-1 sm:gap-1.5">
-                <button onclick="app.goToPageById('cover')" class="h-9 flex items-center justify-center rounded-full hover:bg-stone-200/70 transition-colors tooltip px-2 sm:px-2.5" title="返回封面">
-                    <i class="fa-solid fa-book-open text-stone-600 text-lg"></i>
-                    <span class="font-bold text-stone-600 ml-1.5 text-sm tracking-wider">2027</span>
+    <header class="glass-panel sticky top-0 z-20 w-full max-w-full px-2.5 sm:px-4 py-2 flex flex-col gap-1.5 sm:gap-2 shadow-sm">
+        <!-- Top Row: Responsive Layout (Stacks cleanly on mobile, single row on desktop) -->
+        <div class="flex flex-wrap md:flex-nowrap items-center justify-between gap-x-2 gap-y-1.5 w-full">
+            <div class="flex items-center gap-0.5 sm:gap-1.5 min-w-0">
+                <button onclick="app.goToPageById('cover')" class="h-8 sm:h-9 flex items-center justify-center rounded-full hover:bg-stone-200/70 transition-colors tooltip px-1.5 sm:px-2.5 flex-shrink-0" title="返回封面">
+                    <i class="fa-solid fa-book-open text-stone-600 text-base sm:text-lg"></i>
+                    <span class="font-bold text-stone-600 ml-1 sm:ml-1.5 text-xs sm:text-sm tracking-wider">2027</span>
                 </button>
-                <button onclick="app.openSearch()" class="w-9 h-9 flex items-center justify-center rounded-full hover:bg-stone-200/70 transition-colors text-stone-600 tooltip" title="搜尋">
-                    <i class="fa-solid fa-magnifying-glass text-base"></i>
+                <button onclick="app.openSearch()" class="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-full hover:bg-stone-200/70 transition-colors text-stone-600 tooltip flex-shrink-0" title="搜尋">
+                    <i class="fa-solid fa-magnifying-glass text-sm sm:text-base"></i>
                 </button>
-                <button id="btnSettings" onclick="app.openSettings()" class="w-9 h-9 flex items-center justify-center rounded-full hover:bg-stone-200/70 transition-colors text-stone-600 tooltip" title="主題色與背景圖設定">
-                    <i class="fa-solid fa-gear text-base"></i>
+                <button id="btnSettings" onclick="app.openSettings()" class="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-full hover:bg-stone-200/70 transition-colors text-stone-600 tooltip flex-shrink-0" title="主題色與背景圖設定">
+                    <i class="fa-solid fa-gear text-sm sm:text-base"></i>
                 </button>
-                <span id="readOnlyBadge" class="hidden px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 text-[11px] font-bold select-none whitespace-nowrap">
+                <span id="readOnlyBadge" class="hidden px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 text-[11px] font-bold select-none whitespace-nowrap flex-shrink-0">
                     <i class="fa-solid fa-eye mr-1 text-[10px]"></i>唯讀
                 </span>
-                <button id="btnChangePassword" onclick="app.openChangePassword()" class="w-9 h-9 flex items-center justify-center rounded-full hover:bg-stone-200/70 transition-colors text-stone-500 tooltip" title="更改密碼">
-                    <i class="fa-solid fa-key text-sm"></i>
+                <button id="btnChangePassword" onclick="app.openChangePassword()" class="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-full hover:bg-stone-200/70 transition-colors text-stone-500 tooltip flex-shrink-0" title="更改密碼">
+                    <i class="fa-solid fa-key text-xs sm:text-sm"></i>
                 </button>
-                <button id="btnLogout" onclick="app.handleLogout()" class="w-9 h-9 flex items-center justify-center rounded-full hover:bg-stone-200/70 transition-colors text-stone-500 tooltip" title="登出">
-                    <i class="fa-solid fa-right-from-bracket text-sm"></i>
+                <button id="btnLogout" onclick="app.handleLogout()" class="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-full hover:bg-stone-200/70 transition-colors text-stone-500 tooltip flex-shrink-0" title="登出">
+                    <i class="fa-solid fa-right-from-bracket text-xs sm:text-sm"></i>
                 </button>
             </div>
 
-            <!-- Center: Today's Date (Static Non-button) -->
-            <div id="todayDateDisplay" class="text-xs sm:text-sm font-bold text-stone-600 select-none text-center tracking-wide">
+            <!-- Center (Desktop) / Right of Row 1 (Mobile): Today's Date (Static Non-button) -->
+            <div id="todayDateDisplay" class="text-[11px] sm:text-sm font-bold text-stone-600 select-none text-right md:text-center tracking-wide whitespace-nowrap">
                 <!-- Rendered via JS -->
             </div>
 
-            <!-- Right: Today Jump & Page Prev/Next -->
-            <div class="flex items-center gap-1">
-                <button onclick="app.jumpToToday()" class="px-2.5 py-1.5 rounded-full text-xs font-bold text-stone-700 bg-sky-200 hover:bg-sky-300 transition-colors shadow-sm">今日</button>
-                <button onclick="app.changePage(-1)" id="btnPrevPage" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-stone-200/70 transition-colors disabled:opacity-30">
-                    <i class="fa-solid fa-chevron-left text-sm"></i>
-                </button>
-                <span id="currentDateLabel" class="font-bold text-xs sm:text-sm min-w-[76px] text-center text-stone-700 select-none">封面</span>
-                <button onclick="app.changePage(1)" id="btnNextPage" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-stone-200/70 transition-colors disabled:opacity-30">
-                    <i class="fa-solid fa-chevron-right text-sm"></i>
-                </button>
+            <!-- Right (Desktop) / Full-Width Row 2 (Mobile): Today Jump & Page Prev/Next -->
+            <div class="flex items-center justify-between md:justify-end gap-1.5 w-full md:w-auto pt-1 md:pt-0 border-t border-stone-200/60 md:border-t-0">
+                <button onclick="app.jumpToToday()" class="px-2.5 py-1 sm:py-1.5 rounded-full text-xs font-bold text-stone-700 bg-sky-200 hover:bg-sky-300 transition-colors shadow-sm whitespace-nowrap flex-shrink-0">今日</button>
+                <div class="flex items-center gap-0.5 sm:gap-1">
+                    <button onclick="app.changePage(-1)" id="btnPrevPage" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-stone-200/70 transition-colors disabled:opacity-30 flex-shrink-0">
+                        <i class="fa-solid fa-chevron-left text-sm"></i>
+                    </button>
+                    <span id="currentDateLabel" class="font-bold text-xs sm:text-sm min-w-[76px] text-center text-stone-700 select-none whitespace-nowrap">封面</span>
+                    <button onclick="app.changePage(1)" id="btnNextPage" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-stone-200/70 transition-colors disabled:opacity-30 flex-shrink-0">
+                        <i class="fa-solid fa-chevron-right text-sm"></i>
+                    </button>
+                </div>
             </div>
         </div>
 
         <!-- Second Row: 1 - 12 Month Quick Buttons -->
-        <div id="monthQuickBar" class="flex items-center justify-center flex-wrap gap-1.5 sm:gap-2 pb-0.5">
+        <div id="monthQuickBar" class="grid grid-cols-12 sm:flex sm:items-center sm:justify-center sm:flex-wrap gap-1 sm:gap-2 pb-0.5 w-full">
             <!-- Rendered via JS -->
         </div>
     </header>
 
     <!-- Main Content Area -->
-    <main class="relative z-10 flex-1 overflow-y-auto no-scrollbar p-2 md:p-4 lg:p-6" id="mainContainer">
+    <main class="relative z-10 flex-1 w-full max-w-full overflow-y-auto overflow-x-hidden no-scrollbar p-2 md:p-4 lg:p-6" id="mainContainer">
         
-        <!-- Cover View (Responsive Full-Viewport, Scrollable if needed) -->
-        <div id="coverView" class="hidden relative w-full h-full min-h-[480px] flex items-center justify-center">
-            <img id="coverImg" src="2027.jpg" alt="2027 Cover" class="w-full h-full object-contain transition-opacity duration-300">
+        <!-- Cover View (Responsive Full-Viewport, Centered) -->
+        <div id="coverView" class="hidden relative w-full h-full flex items-center justify-center p-2 sm:p-4">
+            <img id="coverImg" src="2027.jpg" alt="2027 Cover" class="max-w-full max-h-full object-contain transition-opacity duration-300">
         </div>
 
         <!-- Yearly View -->
-        <div id="yearView" class="hidden max-w-6xl mx-auto flex-col gap-8 pb-12">
+        <div id="yearView" class="hidden max-w-6xl mx-auto w-full flex-col gap-8 pb-12">
             <!-- Rendered via JS -->
         </div>
 
         <!-- Monthly View -->
-        <div id="monthView" class="hidden max-w-5xl mx-auto h-full flex-col pb-12">
-            <div class="grid grid-cols-7 gap-1 text-center font-bold text-stone-500 mb-2 text-sm">
+        <div id="monthView" class="hidden max-w-5xl mx-auto w-full h-full flex-col pb-12">
+            <div class="grid grid-cols-7 gap-1 sm:gap-2 text-center font-bold text-stone-500 mb-2 text-xs sm:text-sm">
                 <div class="text-red-500">日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
             </div>
-            <div id="monthGrid" class="grid grid-cols-7 gap-2 flex-1 auto-rows-fr">
+            <div id="monthGrid" class="grid grid-cols-7 gap-1 sm:gap-2 flex-1 auto-rows-fr">
                 <!-- Rendered via JS -->
             </div>
         </div>
 
         <!-- Weekly View (The Specific Layout: 4 Left, 3 Right) -->
-        <div id="weekView" class="max-w-7xl mx-auto h-full flex flex-col lg:flex-row gap-4 pb-12">
+        <div id="weekView" class="max-w-7xl mx-auto w-full h-full flex flex-col lg:flex-row gap-3 sm:gap-4 pb-12">
             <!-- Left Side: Sun to Wed (4 columns) -->
-            <div class="lg:w-4/7 w-full flex-1 glass-panel rounded-3xl p-2 md:p-3 shadow-sm">
+            <div class="lg:w-4/7 w-full flex-1 glass-panel rounded-3xl p-2 md:p-3 shadow-sm min-w-0">
                 <div class="grid grid-cols-4 h-full" id="weekGridLeft">
                     <!-- Rendered via JS -->
                 </div>
             </div>
             <!-- Right Side: Thu to Sat (3 columns) -->
-            <div class="lg:w-3/7 w-full flex-1 glass-panel rounded-3xl p-2 md:p-3 shadow-sm">
+            <div class="lg:w-3/7 w-full flex-1 glass-panel rounded-3xl p-2 md:p-3 shadow-sm min-w-0">
                 <div class="grid grid-cols-3 h-full" id="weekGridRight">
                     <!-- Rendered via JS -->
                 </div>
@@ -1287,7 +1294,7 @@
                     ? 'bg-sky-200 text-stone-800 font-bold shadow-sm'
                     : 'bg-stone-200/60 text-stone-500 hover:bg-stone-300/70';
                 html += `
-                    <button onclick="app.jumpToMonth(2027, ${m})" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full text-xs sm:text-sm flex items-center justify-center transition-all ${cls}">
+                    <button onclick="app.jumpToMonth(2027, ${m})" class="w-full sm:w-8 h-7 sm:h-8 rounded-full text-[11px] sm:text-sm flex items-center justify-center transition-all ${cls}">
                         ${m + 1}
                     </button>
                 `;
@@ -1481,7 +1488,7 @@
                 const dropAttrs = editable ? `ondragover="app.handleDragOver(event)" ondrop="app.handleDrop(event, '${dateKey}')" onclick="event.stopPropagation(); app.openEventModal('${dateKey}')"` : '';
 
                 html += `
-                    <div class="bg-white rounded-2xl p-1 md:p-2 border border-stone-100 shadow-sm min-h-[80px] md:min-h-[100px] flex flex-col cursor-pointer hover:border-stone-300 transition-colors relative" onclick="app.jumpToWeek(new Date(${year}, ${month}, ${d}))">
+                    <div class="bg-white rounded-xl sm:rounded-2xl p-1 md:p-2 border border-stone-100 shadow-sm min-w-0 min-h-[76px] md:min-h-[100px] flex flex-col cursor-pointer hover:border-stone-300 transition-colors relative" onclick="app.jumpToWeek(new Date(${year}, ${month}, ${d}))">
                         ${holidayName ? `<div class="absolute top-1.5 left-1.5 md:top-2 md:left-2 text-[9px] md:text-xs font-bold text-red-500 leading-none truncate w-3/4">${holidayName}</div>` : ''}
                         <div class="flex justify-end mb-1">
                             <div class="flex flex-col items-center">
@@ -1523,7 +1530,7 @@
 
                 if (!inCurrentMonth) {
                     const emptyCol = `
-                        <div class="flex flex-col h-full bg-transparent px-1 md:px-3 pt-2 relative opacity-30 select-none ${borderClass}">
+                        <div class="flex flex-col h-full min-w-0 bg-transparent px-1 md:px-3 pt-2 relative opacity-30 select-none ${borderClass}">
                             <div class="flex flex-col items-center mb-2">
                                 <span class="text-xs font-bold mb-1 ${i === 0 ? 'text-red-400' : 'text-stone-400'}">${dayNames[i]}</span>
                                 <span class="w-8 h-8 flex items-center justify-center rounded-full text-xs text-stone-400">-</span>
@@ -1596,7 +1603,7 @@
                 ` : '';
 
                 const columnHtml = `
-                    <div class="flex flex-col h-full bg-transparent px-1 md:px-3 pt-2 relative group ${borderClass}">
+                    <div class="flex flex-col h-full min-w-0 bg-transparent px-1 md:px-3 pt-2 relative group ${borderClass}">
                         <div class="flex flex-col items-center mb-2">
                             <span class="${dayNameClass}">${dayNames[i]}</span>
                             <span class="w-8 h-8 flex items-center justify-center rounded-full font-bold text-sm ${headerStyle} ${markerCursor}" ${markerClick}>${numberHtml}</span>
