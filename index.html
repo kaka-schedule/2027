@@ -229,6 +229,11 @@
                 </div>
             </div>
         </div>
+
+        <!-- Notes View (2027 10 Goals & 2027 10 Big Events) -->
+        <div id="notesView" class="hidden max-w-3xl mx-auto w-full flex-col pb-12">
+            <!-- Rendered via JS -->
+        </div>
         
     </main>
 
@@ -555,6 +560,8 @@
             events: [],
             markedDates: [], // For peach-pink triangles
             pageSettings: {}, // Per-page / per-month { bgColor, bgImage, bgOpacity }
+            notes: {}, // Per-note-page array of 10 items { text, done }
+            noteSaveTimer: null,
             selectedColor: 'text-[#7A5C8D]',
             auth: null,
             db: null,
@@ -570,13 +577,14 @@
             ]
         };
 
-        // 建立固定書本頁數順序：封面 -> 2026年 -> 2027年 -> 2028年 -> (每月月曆 + 該月各星期週計劃)
+        // 建立固定書本頁數順序：封面 -> 2026年 -> 2027年 -> 2028年 -> 2027 10個目標 -> (每月月曆 + 該月各星期週計劃) -> 2027 10件大事
         const buildBookPages = () => {
             const pages = [
                 { id: 'cover', type: 'cover', label: '封面', title: '封面' },
                 { id: 'year-2026', type: 'year', year: 2026, label: '2026年', title: '2026年年曆' },
                 { id: 'year-2027', type: 'year', year: 2027, label: '2027年', title: '2027年年曆' },
-                { id: 'year-2028', type: 'year', year: 2028, label: '2028年', title: '2028年年曆' }
+                { id: 'year-2028', type: 'year', year: 2028, label: '2028年', title: '2028年年曆' },
+                { id: 'notes-goals-2027', type: 'notes', noteKind: 'goals', label: '2027 目標', title: '2027年 10個目標', subtitle: '為 2027 年訂立十個目標與方向' }
             ];
 
             for (let m = 0; m < 12; m++) {
@@ -615,6 +623,15 @@
                     weekNum++;
                 }
             }
+
+            pages.push({
+                id: 'notes-review-2027',
+                type: 'notes',
+                noteKind: 'review',
+                label: '2027 回顧',
+                title: '2027年 10件大事',
+                subtitle: '回顧 2027 年最難忘的十件大事與收穫'
+            });
             return pages;
         };
 
@@ -626,6 +643,19 @@
                 localStorage.setItem('planner2027_events', JSON.stringify(appData.events));
                 localStorage.setItem('planner2027_markers', JSON.stringify(appData.markedDates));
                 localStorage.setItem('planner2027_pageSettings', JSON.stringify(appData.pageSettings));
+                localStorage.setItem('planner2027_notes', JSON.stringify(appData.notes));
+            } catch (e) {}
+        };
+        const loadLocalState = () => {
+            try {
+                const ev = localStorage.getItem('planner2027_events');
+                const mk = localStorage.getItem('planner2027_markers');
+                const ps = localStorage.getItem('planner2027_pageSettings');
+                const nt = localStorage.getItem('planner2027_notes');
+                if (ev) appData.events = JSON.parse(ev);
+                if (mk) appData.markedDates = JSON.parse(mk);
+                if (ps) appData.pageSettings = JSON.parse(ps);
+                if (nt) appData.notes = JSON.parse(nt);
             } catch (e) {}
         };
         const loadLocalState = () => {
@@ -818,7 +848,17 @@
                 app.render();
             }, (err) => console.error("讀取外觀設定失敗:", err));
 
-            appData.unsubscribers.push(unsubEvents, unsubMarkers, unsubSettings);
+            const notesRef = doc(appData.db, 'artifacts', appData.appId, 'planner', 'shared', 'meta', 'notes');
+            const unsubNotes = onSnapshot(notesRef, (docSnap) => {
+                appData.notes = docSnap.exists() ? (docSnap.data().pages || {}) : {};
+                const activeEl = document.activeElement;
+                const isEditingNote = activeEl && activeEl.closest && activeEl.closest('#notesView');
+                if (!isEditingNote) {
+                    app.render();
+                }
+            }, (err) => console.error("讀取筆記失敗:", err));
+
+            appData.unsubscribers.push(unsubEvents, unsubMarkers, unsubSettings, unsubNotes);
         };
 
         const showAuthOverlay = (show) => {
@@ -909,6 +949,7 @@
                 appData.events = [];
                 appData.markedDates = [];
                 appData.pageSettings = {};
+                appData.notes = {};
                 showToast('已登出帳戶');
             } else {
                 appData.userEmail = null;
@@ -917,18 +958,27 @@
                 showToast('已返回登入畫面');
             }
         };
+            ['cover', 'year', 'month', 'week', 'notes'].forEach(v => {
+                const viewEl = document.getElementById(`${v}View`);
+                if (viewEl) viewEl.classList.add('hidden');
+            });
 
-        // 更改密碼功能（透過 Firebase 重新驗證目前密碼後更新）
-        const setChangePasswordError = (msg) => {
-            const errEl = document.getElementById('changePasswordError');
-            if (!errEl) return;
-            if (!msg) {
-                errEl.classList.add('hidden');
-                errEl.innerText = '';
-            } else {
-                errEl.innerText = msg;
-                errEl.classList.remove('hidden');
+            const activeViewEl = document.getElementById(`${page.type}View`);
+            if (activeViewEl) activeViewEl.classList.remove('hidden');
+
+            const mainContainer = document.getElementById('mainContainer');
+            if (mainContainer) {
+                if (page.type === 'cover') {
+                    mainContainer.classList.remove('p-2', 'md:p-4', 'lg:p-6');
+                } else {
+                    mainContainer.classList.add('p-2', 'md:p-4', 'lg:p-6');
+                }
             }
+
+            if (page.type === 'year') renderYearView(page.year);
+            if (page.type === 'month') renderMonthView(page.year, page.month);
+            if (page.type === 'week') renderWeekView(page);
+            if (page.type === 'notes') renderNotesView(page);
         };
 
         app.openChangePassword = () => {
@@ -1631,6 +1681,173 @@
             rightContainer.innerHTML = rightHtml;
         };
 
+        // === 筆記頁渲染與同步 (2027 10個目標 / 10件大事) ===
+        const escapeHtml = (str) => String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+
+        const getNoteItems = (pageId) => {
+            const raw = Array.isArray(appData.notes[pageId]) ? appData.notes[pageId] : [];
+            const items = [];
+            for (let i = 0; i < 10; i++) {
+                const entry = raw[i];
+                if (typeof entry === 'string') {
+                    items.push({ text: entry, done: false });
+                } else if (entry && typeof entry === 'object') {
+                    items.push({ text: entry.text || '', done: Boolean(entry.done) });
+                } else {
+                    items.push({ text: '', done: false });
+                }
+            }
+            return items;
+        };
+
+        const setNotesSyncStatus = (text) => {
+            const el = document.getElementById('notesSyncStatus');
+            if (el) el.innerText = text;
+        };
+
+        const persistNotes = async () => {
+            if (!appData.canEdit) return;
+            saveLocalState();
+            if (appData.isCloudMode && appData.db) {
+                setNotesSyncStatus('儲存中...');
+                const docRef = doc(appData.db, 'artifacts', appData.appId, 'planner', 'shared', 'meta', 'notes');
+                try {
+                    await setDoc(docRef, { pages: appData.notes, updatedAt: new Date().toISOString() });
+                    setNotesSyncStatus('已同步');
+                } catch (e) {
+                    setNotesSyncStatus('同步失敗');
+                    showToast('筆記雲端同步失敗');
+                }
+            } else {
+                setNotesSyncStatus('已儲存');
+            }
+        };
+
+        const autoResizeTextarea = (el) => {
+            if (!el) return;
+            el.style.height = 'auto';
+            el.style.height = `${el.scrollHeight}px`;
+        };
+
+        const renderNotesView = (page) => {
+            const container = document.getElementById('notesView');
+            if (!container) return;
+
+            const editable = appData.canEdit;
+            const isGoals = page.noteKind === 'goals';
+            const items = getNoteItems(page.id);
+            const completedCount = items.filter(it => it.done && it.text.trim()).length;
+
+            const iconClass = isGoals ? 'fa-bullseye text-[#4B6E96]' : 'fa-star text-[#C27A5B]';
+            const iconBg = isGoals ? 'bg-[#e7eff7]' : 'bg-[#fbf0e9]';
+            const placeholderPrefix = isGoals ? '寫下第' : '記錄第';
+            const placeholderSuffix = isGoals ? '個 2027 目標...' : '件 2027 大事...';
+
+            let rowsHtml = '';
+            items.forEach((item, idx) => {
+                const numLabel = String(idx + 1).padStart(2, '0');
+                const doneCls = isGoals && item.done ? 'line-through text-stone-400' : 'text-stone-700';
+
+                const leftControl = isGoals ? `
+                    <button type="button" ${editable ? `onclick="app.toggleGoalDone('${page.id}', ${idx})"` : 'disabled'}
+                        class="w-7 h-7 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all mt-0.5 ${item.done ? 'bg-[#4B6E96] border-[#4B6E96] text-white' : 'border-stone-300 text-transparent hover:border-[#4B6E96]'} ${editable ? 'cursor-pointer' : 'cursor-default opacity-80'}"
+                        title="${item.done ? '標記為未完成' : '標記為已完成'}">
+                        <i class="fa-solid fa-check text-[11px]"></i>
+                    </button>
+                ` : '';
+
+                rowsHtml += `
+                    <div class="flex items-start gap-2.5 sm:gap-3 py-2.5 sm:py-3 border-b border-dashed border-stone-200/90 last:border-b-0">
+                        <span class="w-7 h-7 rounded-full ${isGoals ? 'bg-stone-100 text-[#4B6E96]' : 'bg-[#fbf0e9] text-[#C27A5B]'} text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5 select-none">
+                            ${numLabel}
+                        </span>
+                        ${leftControl}
+                        <textarea
+                            rows="1"
+                            ${editable ? '' : 'readonly'}
+                            data-note-page="${page.id}"
+                            data-note-idx="${idx}"
+                            oninput="app.onNoteTextInput('${page.id}', ${idx}, this)"
+                            onblur="app.onNoteTextBlur()"
+                            placeholder="${editable ? `${placeholderPrefix} ${idx + 1} ${placeholderSuffix}` : '（未填寫）'}"
+                            class="note-textarea flex-1 bg-transparent resize-none overflow-hidden text-sm sm:text-base leading-relaxed focus:outline-none placeholder-stone-300 py-0.5 ${doneCls}"
+                        >${escapeHtml(item.text)}</textarea>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = `
+                <div class="glass-panel rounded-3xl p-4 sm:p-6 md:p-8 shadow-sm">
+                    <div class="flex items-start justify-between gap-3 pb-4 mb-2 border-b border-stone-200/80">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-11 h-11 rounded-2xl ${iconBg} flex items-center justify-center flex-shrink-0 shadow-inner border border-white">
+                                <i class="fa-solid ${iconClass} text-lg"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <h2 class="text-lg sm:text-2xl font-bold text-stone-700 tracking-wide truncate">${page.title}</h2>
+                                <p class="text-xs text-stone-400 mt-0.5">${page.subtitle || ''}</p>
+                            </div>
+                        </div>
+                        <div class="flex flex-col items-end gap-1 flex-shrink-0">
+                            ${isGoals ? `<span id="goalsProgressBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#e7eff7] text-[#4B6E96] whitespace-nowrap">已完成 ${completedCount} / 10</span>` : ''}
+                            <span id="notesSyncStatus" class="text-[11px] text-stone-400 select-none whitespace-nowrap">${editable ? '自動儲存' : '唯讀模式'}</span>
+                        </div>
+                    </div>
+                    <div class="flex flex-col">
+                        ${rowsHtml}
+                    </div>
+                </div>
+            `;
+
+            container.querySelectorAll('.note-textarea').forEach(autoResizeTextarea);
+        };
+
+        app.onNoteTextInput = (pageId, idx, el) => {
+            if (!appData.canEdit) return;
+            autoResizeTextarea(el);
+            const items = getNoteItems(pageId);
+            items[idx].text = el.value;
+            appData.notes[pageId] = items;
+
+            const page = getCurrentPage();
+            if (page && page.noteKind === 'goals') {
+                const badge = document.getElementById('goalsProgressBadge');
+                if (badge) {
+                    const doneCount = items.filter(it => it.done && it.text.trim()).length;
+                    badge.innerText = `已完成 ${doneCount} / 10`;
+                }
+            }
+
+            setNotesSyncStatus('輸入中...');
+            if (appData.noteSaveTimer) clearTimeout(appData.noteSaveTimer);
+            appData.noteSaveTimer = setTimeout(() => {
+                appData.noteSaveTimer = null;
+                persistNotes();
+            }, 600);
+        };
+
+        app.onNoteTextBlur = () => {
+            if (!appData.canEdit) return;
+            if (appData.noteSaveTimer) {
+                clearTimeout(appData.noteSaveTimer);
+                appData.noteSaveTimer = null;
+                persistNotes();
+            }
+        };
+
+        app.toggleGoalDone = async (pageId, idx) => {
+            if (!appData.canEdit) return;
+            const items = getNoteItems(pageId);
+            items[idx].done = !items[idx].done;
+            appData.notes[pageId] = items;
+            renderNotesView(getCurrentPage());
+            await persistNotes();
+        };
+
         // === 互動邏輯 (Interactions) ===
         app.goToPageIndex = (idx) => {
             if (idx < 0) idx = 0;
@@ -1750,6 +1967,22 @@
                     `;
                 });
             }
+
+            // 同時搜尋 2027 目標與回顧筆記
+            const notePages = appData.pages.filter(p => p.type === 'notes');
+            notePages.forEach(np => {
+                const items = getNoteItems(np.id);
+                items.forEach((it, idx) => {
+                    if (it.text && it.text.toLowerCase().includes(query)) {
+                        html += `
+                            <div class="bg-stone-50 p-3 rounded-xl border border-stone-100 cursor-pointer hover:bg-stone-100 transition" onclick="app.closeSearch(); app.goToPageById('${np.id}')">
+                                <div class="text-xs text-stone-400 mb-1">${np.title} · #${idx + 1}</div>
+                                <div class="font-bold text-sm text-stone-700">${escapeHtml(it.text)}</div>
+                            </div>
+                        `;
+                    }
+                });
+            });
 
             if(!html) html = '<div class="text-center text-stone-400 text-sm mt-4">找不到相關結果</div>';
             resultsContainer.innerHTML = html;
@@ -2025,10 +2258,69 @@
             } catch (e) {}
         };
 
+        // 電話 / iPad 左右撥動翻頁（防誤觸：忽略直向捲動、多指縮放、輸入中及彈窗開啟狀態）
+        const setupSwipeNavigation = () => {
+            const container = document.getElementById('mainContainer');
+            if (!container) return;
+
+            let startX = 0;
+            let startY = 0;
+            let startTime = 0;
+            let tracking = false;
+
+            const isAnyModalOpen = () => {
+                const modalIds = ['authOverlay', 'eventModal', 'dayEventsModal', 'searchModal', 'settingsModal', 'changePasswordModal'];
+                return modalIds.some(id => {
+                    const el = document.getElementById(id);
+                    return el && !el.classList.contains('hidden');
+                });
+            };
+
+            container.addEventListener('touchstart', (e) => {
+                if (e.touches.length !== 1 || isAnyModalOpen()) {
+                    tracking = false;
+                    return;
+                }
+                const target = e.target;
+                if (target && target.closest && target.closest('input, textarea, select')) {
+                    tracking = false;
+                    return;
+                }
+                startX = e.touches[0].clientX;
+                startY = e.touches[0].clientY;
+                startTime = Date.now();
+                tracking = true;
+            }, { passive: true });
+
+            container.addEventListener('touchcancel', () => {
+                tracking = false;
+            }, { passive: true });
+
+            container.addEventListener('touchend', (e) => {
+                if (!tracking || e.changedTouches.length !== 1) return;
+                tracking = false;
+
+                const dx = e.changedTouches[0].clientX - startX;
+                const dy = e.changedTouches[0].clientY - startY;
+                const dt = Date.now() - startTime;
+
+                if (dt > 700) return;
+                if (Math.abs(dx) < 55) return;
+                if (Math.abs(dy) > Math.abs(dx) * 0.75) return;
+
+                if (dx < 0) {
+                    app.changePage(1);  // 向左撥 -> 下一頁
+                } else {
+                    app.changePage(-1); // 向右撥 -> 上一頁
+                }
+            }, { passive: true });
+        };
+
         // Bootstrap
         window.addEventListener('DOMContentLoaded', () => {
             applyAppIcon();
             populate24HourSelects();
+            setupSwipeNavigation();
             loadLocalState();
             app.render();
             initFirebase();
